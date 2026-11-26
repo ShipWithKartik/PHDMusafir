@@ -128,7 +128,7 @@ function CommentThread({
                   fontWeight: 700,
                   letterSpacing: '0.1em',
                   textTransform: 'uppercase',
-                  color: '#C07A4F',
+                  color: '#9C5A33',
                   background: 'rgba(192,122,79,0.1)',
                   border: '1px solid rgba(192,122,79,0.25)',
                   padding: '0.1em 0.5em',
@@ -145,7 +145,7 @@ function CommentThread({
           <span
             style={{
               fontSize: '0.68rem',
-              color: '#9A9A9A',
+              color: '#6B6B6B',
               fontWeight: 500,
               fontFamily: 'var(--font-sans)',
               flexShrink: 0,
@@ -189,9 +189,9 @@ function CommentThread({
                 padding: 0,
                 transition: 'color 0.15s',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#C07A4F')}
+              onMouseEnter={(e) => (e.currentTarget.style.color = '#9C5A33')}
               onMouseLeave={(e) => {
-                if (!showReplyInput) e.currentTarget.style.color = '#9A9A9A';
+                if (!showReplyInput) e.currentTarget.style.color = '#6B6B6B';
               }}
             >
               <FiCornerDownRight style={{ fontSize: '0.75rem' }} />
@@ -209,7 +209,7 @@ function CommentThread({
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
-                color: '#9A9A9A',
+                color: '#6B6B6B',
                 fontSize: '0.72rem',
                 fontWeight: 600,
                 fontFamily: 'var(--font-sans)',
@@ -217,7 +217,7 @@ function CommentThread({
                 transition: 'color 0.15s',
               }}
               onMouseEnter={(e) => (e.currentTarget.style.color = '#DC2626')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#9A9A9A')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = '#6B6B6B')}
             >
               <FiTrash2 style={{ fontSize: '0.7rem' }} />
               {isOwnComment ? 'Delete' : 'Remove'}
@@ -316,23 +316,26 @@ export default function CommentSection({ targetId, targetModel, postAuthorId }) 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  /* Fetch comments */
-  const fetchComments = useCallback(async () => {
-    try {
-      setError('');
-      const res = await api.get(`/comments/${targetId}`);
-      setComments(res.data.data || []);
-    } catch (err) {
-      console.error('Failed to load comments:', err);
-      setError('Could not load comments.');
-    } finally {
-      setLoading(false);
-    }
-  }, [targetId]);
+  /* Fetch comments — `apply` writes the result into state (skipped if the
+     component has moved on to another post in the meantime) */
+  const loadInto = useCallback((isCurrent = () => true) =>
+    api.get(`/comments/${targetId}`)
+      .then((res) => { if (isCurrent()) { setComments(res.data.data || []); setError(''); } })
+      .catch((err) => {
+        console.error('Failed to load comments:', err);
+        if (isCurrent()) setError('Could not load comments.');
+      })
+      .finally(() => { if (isCurrent()) setLoading(false); }),
+  [targetId]);
+
+  const fetchComments = () => loadInto();
 
   useEffect(() => {
-    if (targetId) fetchComments();
-  }, [targetId, fetchComments]);
+    if (!targetId) return undefined;
+    let current = true;
+    loadInto(() => current);
+    return () => { current = false; };
+  }, [targetId, loadInto]);
 
   /* Submit a new comment or reply */
   const handleSubmit = async (content, parentCommentId = null) => {
@@ -409,7 +412,7 @@ export default function CommentSection({ targetId, targetModel, postAuthorId }) 
             style={{
               fontSize: '0.7rem',
               fontWeight: 700,
-              color: '#9A9A9A',
+              color: '#6B6B6B',
               background: '#F0EDE8',
               borderRadius: 999,
               padding: '0.15em 0.55em',
@@ -587,7 +590,7 @@ export default function CommentSection({ targetId, targetModel, postAuthorId }) 
           }}
         >
           <FiMessageCircle style={{ fontSize: '2rem', color: 'rgba(59,95,84,0.15)' }} />
-          <p style={{ color: '#9A9A9A', fontSize: '0.88rem', fontFamily: 'var(--font-sans)' }}>
+          <p style={{ color: '#6B6B6B', fontSize: '0.88rem', fontFamily: 'var(--font-sans)' }}>
             No comments yet. Be the first to share your thoughts!
           </p>
         </div>

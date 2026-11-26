@@ -1,12 +1,23 @@
 const Journal = require('../models/Journal');
+const { getPagination } = require('../utils/validation');
 
-// GET all journals (public)
+const validationResponse = (res, error) => {
+  const messages = Object.values(error.errors).map((e) => e.message);
+  return res.status(400).json({ success: false, message: messages.join(', ') });
+};
+
+// GET all journals (public) — supports ?page=&limit=
 exports.getJournals = async (req, res) => {
   try {
-    const journals = await Journal.find().populate('author', 'name profilePicture').sort({ createdAt: -1 });
-    res.status(200).json({ success: true, count: journals.length, data: journals });
+    const p = getPagination(req.query);
+    const [journals, total] = await Promise.all([
+      Journal.find().populate('author', 'name profilePicture').sort({ createdAt: -1 }).skip(p.skip).limit(p.limit),
+      Journal.countDocuments(),
+    ]);
+    res.status(200).json({ success: true, count: journals.length, pagination: p.meta(total), data: journals });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    console.error('getJournals error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -17,7 +28,8 @@ exports.getJournal = async (req, res) => {
     if (!journal) return res.status(404).json({ success: false, message: 'Journal not found' });
     res.status(200).json({ success: true, data: journal });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    console.error('getJournal error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -28,19 +40,25 @@ exports.createJournal = async (req, res) => {
     const journal = await Journal.create({ title, content, author: req.user._id });
     res.status(201).json({ success: true, data: journal });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    if (error.name === 'ValidationError') return validationResponse(res, error);
+    console.error('createJournal error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
-// PUT update journal (admin only)
+// PUT update journal (admin only) — only the fields that were sent are changed
 exports.updateJournal = async (req, res) => {
   try {
-    const { title, content } = req.body;
-    const journal = await Journal.findByIdAndUpdate(req.params.id, { title, content }, { new: true, runValidators: true });
+    const update = {};
+    if (req.body.title !== undefined) update.title = req.body.title;
+    if (req.body.content !== undefined) update.content = req.body.content;
+    const journal = await Journal.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
     if (!journal) return res.status(404).json({ success: false, message: 'Journal not found' });
     res.status(200).json({ success: true, data: journal });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    if (error.name === 'ValidationError') return validationResponse(res, error);
+    console.error('updateJournal error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -51,6 +69,7 @@ exports.deleteJournal = async (req, res) => {
     if (!journal) return res.status(404).json({ success: false, message: 'Journal not found' });
     res.status(200).json({ success: true, data: {} });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    console.error('deleteJournal error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };

@@ -100,7 +100,7 @@ function ImageEditDialog({ title, currentSrc, onClose, onUpload, onReset, option
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.1rem 1.4rem', borderBottom: '1px solid #F0EAE3' }}>
             <div>
-              <p style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#9A9A9A', margin: 0 }}>
+              <p style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#6B6B6B', margin: 0 }}>
                 Change image
               </p>
               <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.15rem', fontWeight: 700, color: '#2A483E', margin: '0.15rem 0 0' }}>
@@ -129,7 +129,7 @@ function ImageEditDialog({ title, currentSrc, onClose, onUpload, onReset, option
               {shown ? (
                 <img src={shown} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: busy ? 0.5 : 1 }} />
               ) : (
-                <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9A9A9A' }}>
+                <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6B6B6B' }}>
                   <FiImage style={{ fontSize: '2rem' }} />
                 </div>
               )}
@@ -142,14 +142,14 @@ function ImageEditDialog({ title, currentSrc, onClose, onUpload, onReset, option
                 {preview ? 'New image selected — click to choose another' : 'Current image — click or drop a file to replace'}
               </div>
             </div>
-            <p style={{ fontSize: '0.72rem', color: '#9A9A9A', margin: '-0.4rem 0 0' }}>
+            <p style={{ fontSize: '0.72rem', color: '#6B6B6B', margin: '-0.4rem 0 0' }}>
               JPG, PNG or WEBP · max 10 MB · the new image is shown to all visitors
             </p>
 
             {/* Scope options (e.g. this city only / all cities) */}
             {options?.length > 1 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                <span style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#9A9A9A' }}>
+                <span style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#6B6B6B' }}>
                   Apply to
                 </span>
                 {options.map((o) => (

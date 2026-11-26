@@ -100,7 +100,7 @@ export default function CategoryCoversPanel({ cities = [] }) {
           </select>
           <FiChevronDown style={{
             position: 'absolute', right: '0.8rem', top: '50%', transform: 'translateY(-50%)',
-            pointerEvents: 'none', color: '#9A9A9A', fontSize: '0.85rem',
+            pointerEvents: 'none', color: '#6B6B6B', fontSize: '0.85rem',
           }} />
         </div>
         <p style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: '#888', margin: 0, flex: '1 1 300px' }}>
@@ -147,7 +147,7 @@ export default function CategoryCoversPanel({ cities = [] }) {
                   ) : (
                     <div style={{
                       width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
-                      alignItems: 'center', justifyContent: 'center', gap: '0.4rem', color: '#9A9A9A',
+                      alignItems: 'center', justifyContent: 'center', gap: '0.4rem', color: '#6B6B6B',
                     }}>
                       <FiImage style={{ fontSize: '1.8rem', opacity: 0.6 }} />
                       <span style={{ fontSize: '0.72rem', textAlign: 'center', padding: '0 1rem' }}>

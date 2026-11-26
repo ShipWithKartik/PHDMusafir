@@ -18,4 +18,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// A 401 on a request that carried our token means the token expired or was
+// revoked: drop the session so the UI stops showing a logged-in state.
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const sentToken = !!error?.config?.headers?.Authorization;
+    if (error?.response?.status === 401 && sentToken && !String(error.config?.url || '').includes('/auth/login')) {
+      localStorage.removeItem('phdmusafir_token');
+      localStorage.removeItem('phdmusafir_user');
+      window.dispatchEvent(new Event('phdmusafir:session-expired'));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

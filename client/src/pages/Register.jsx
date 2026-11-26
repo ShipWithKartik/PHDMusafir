@@ -25,8 +25,12 @@ export default function Register() {
       setError('All fields are required.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError('Password must be at least 8 characters and include a letter and a number.');
+      return;
+    }
+    if (name.includes('@')) {
+      setError('Please enter your name, not your e-mail address.');
       return;
     }
     if (password !== confirm) {
@@ -72,7 +76,7 @@ export default function Register() {
     fontWeight: 700,
     letterSpacing: '0.08em',
     textTransform: 'uppercase',
-    color: '#9A9A9A',
+    color: '#6B6B6B',
     marginBottom: '0.5rem',
   };
 
@@ -111,7 +115,7 @@ export default function Register() {
           <p style={{
             fontFamily: 'var(--font-serif)',
             fontStyle: 'italic',
-            color: '#9A9A9A',
+            color: '#6B6B6B',
             fontSize: '0.9rem',
             marginTop: '0.5rem',
           }}>
@@ -154,9 +158,9 @@ export default function Register() {
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
             {/* Name */}
             <div>
-              <label style={labelStyle}><FiUser style={{ color: '#3B5F54' }} /> Full Name</label>
+              <label htmlFor="reg-name" style={labelStyle}><FiUser style={{ color: '#3B5F54' }} /> Full Name</label>
               <input
-                type="text" value={name} onChange={(e) => setName(e.target.value)}
+                id="reg-name" autoComplete="name" type="text" value={name} onChange={(e) => setName(e.target.value)}
                 placeholder="John Doe" required disabled={loading}
                 style={inputStyle} onFocus={focusIn} onBlur={focusOut}
               />
@@ -164,9 +168,9 @@ export default function Register() {
 
             {/* Email */}
             <div>
-              <label style={labelStyle}><FiMail style={{ color: '#3B5F54' }} /> Email</label>
+              <label htmlFor="reg-email" style={labelStyle}><FiMail style={{ color: '#3B5F54' }} /> Email</label>
               <input
-                type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                id="reg-email" autoComplete="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com" required disabled={loading}
                 style={inputStyle} onFocus={focusIn} onBlur={focusOut}
               />
@@ -174,19 +178,19 @@ export default function Register() {
 
             {/* Password */}
             <div>
-              <label style={labelStyle}><FiLock style={{ color: '#3B5F54' }} /> Password</label>
+              <label htmlFor="reg-password" style={labelStyle}><FiLock style={{ color: '#3B5F54' }} /> Password</label>
               <input
-                type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min 6 characters" required disabled={loading}
+                id="reg-password" autoComplete="new-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                placeholder="8+ characters, letters & a number" required disabled={loading}
                 style={inputStyle} onFocus={focusIn} onBlur={focusOut}
               />
             </div>
 
             {/* Confirm */}
             <div>
-              <label style={labelStyle}><FiLock style={{ color: '#3B5F54' }} /> Confirm Password</label>
+              <label htmlFor="reg-confirm" style={labelStyle}><FiLock style={{ color: '#3B5F54' }} /> Confirm Password</label>
               <input
-                type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+                id="reg-confirm" autoComplete="new-password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
                 placeholder="••••••••" required disabled={loading}
                 style={inputStyle} onFocus={focusIn} onBlur={focusOut}
               />
@@ -231,7 +235,7 @@ export default function Register() {
         </div>
 
         {/* Footer */}
-        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#9A9A9A' }}>
+        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#6B6B6B' }}>
           Already have an account?{' '}
           <Link to="/login" style={{ color: '#3B5F54', fontWeight: 600, textDecoration: 'none' }}>
             Sign in

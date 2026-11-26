@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { validateIds } = require('../utils/validation');
 
 const {
   uploadStory,
@@ -44,9 +45,9 @@ router.post('/', protect, adminProtect, upload.single('image'), uploadStory);
 router.post('/inline-image', protect, adminProtect, upload.single('image'), uploadInlineImage);
 
 // PATCH /api/stories/:id         → update a story (owner only, optional new image)
-router.patch('/:id', protect, upload.single('image'), updateStory);
+router.patch('/:id', validateIds('id'), protect, upload.single('image'), updateStory);
 
 // DELETE /api/stories/:id        → delete a story (owner only, removes Cloudinary image)
-router.delete('/:id', protect, deleteStory);
+router.delete('/:id', validateIds('id'), protect, deleteStory);
 
 module.exports = router;

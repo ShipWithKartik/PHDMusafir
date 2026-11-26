@@ -195,7 +195,7 @@ function ImageStack() {
             fontFamily: 'var(--font-sans)',
             fontSize: '0.62rem',
             fontWeight: 600,
-            color: '#9A9A9A',
+            color: '#6B6B6B',
             letterSpacing: '0.08em',
             textTransform: 'uppercase',
             margin: 0,
@@ -242,7 +242,7 @@ export default function AboutSection() {
             fontWeight: 700,
             letterSpacing: '0.32em',
             textTransform: 'uppercase',
-            color: '#C07A4F',
+            color: '#9C5A33',
             marginBottom: '0.9rem',
           }}>
             About the Platform
@@ -297,7 +297,7 @@ export default function AboutSection() {
             fontWeight: 700,
             letterSpacing: '0.28em',
             textTransform: 'uppercase',
-            color: '#9A9A9A',
+            color: '#6B6B6B',
             marginBottom: '0.85rem',
           }}>
             Discover Your Next:

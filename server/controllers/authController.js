@@ -1,9 +1,10 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { passwordProblem, nameProblem } = require('../utils/validation');
 
-/** Generate JWT with user id, expires in 30 days */
+/** Generate JWT with user id. Lifetime defaults to 7 days (JWT_EXPIRES_IN overrides). */
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
+  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
 };
 
 /**
@@ -15,12 +16,20 @@ const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    // Check required fields
+    // Check required fields (and that they are plain strings, not objects)
     if (!name || !email || !password) {
       return res
         .status(400)
         .json({ success: false, message: 'Name, email, and password are required' });
     }
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ success: false, message: 'Name, email, and password must be text' });
+    }
+
+    const badName = nameProblem(name);
+    if (badName) return res.status(400).json({ success: false, message: badName });
+    const badPassword = passwordProblem(password);
+    if (badPassword) return res.status(400).json({ success: false, message: badPassword });
 
     // Check if user already exists
     const existingUser = await User.findOne({ email: email.toLowerCase() });
@@ -56,7 +65,7 @@ const register = async (req, res) => {
         .json({ success: false, message: 'An account with this email already exists' });
     }
     console.error('register error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -74,14 +83,13 @@ const login = async (req, res) => {
         .status(400)
         .json({ success: false, message: 'Email and password are required' });
     }
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ success: false, message: 'Email and password must be text' });
+    }
 
-    // Find user and explicitly include password for comparison (support both email and name for username)
-    const user = await User.findOne({ 
-      $or: [
-        { email: email.toLowerCase() },
-        { name: email } // Treats email field as username
-      ]
-    }).select('+password');
+    // Look the account up by e-mail ONLY. (Matching on the display name too let
+    // another user "squat" someone's e-mail address as their name and lock them out.)
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
     if (!user) {
       return res
         .status(401)
@@ -110,7 +118,7 @@ const login = async (req, res) => {
     });
   } catch (error) {
     console.error('login error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 

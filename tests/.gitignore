@@ -1,0 +1,5 @@
+.cloudinary-calls.log
+results-*.json
+axe.json
+screenshots/
+node_modules/

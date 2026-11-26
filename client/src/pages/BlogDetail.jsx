@@ -41,7 +41,7 @@ function ImageGallery({ images }) {
     <div style={{ margin: '2.5rem 0' }}>
       <p style={{
         fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.25em',
-        textTransform: 'uppercase', color: '#9A9A9A',
+        textTransform: 'uppercase', color: '#6B6B6B',
         marginBottom: '1rem',
       }}>
         From the Album
@@ -106,6 +106,11 @@ export default function BlogDetail() {
   const blogId = id || slug;
   const navigate = useNavigate();
   const [blog, setBlog] = useState(null);
+
+  // Use the post's own title for the browser tab once it has loaded
+  useEffect(() => {
+    if (blog?.title) document.title = `${blog.title} · PHDMusafir`;
+  }, [blog?.title]);
   const [allBlogs, setAllBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -465,7 +470,7 @@ export default function BlogDetail() {
                 )}
               </div>
               <div>
-                <p style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#9A9A9A', marginBottom: '0.2rem' }}>Written by</p>
+                <p style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#6B6B6B', marginBottom: '0.2rem' }}>Written by</p>
                 <p style={{ fontFamily: 'var(--font-serif)', fontWeight: 700, color: '#2A483E', fontSize: '1rem' }}>
                   {blog.author?.name || 'Unknown Author'}
                 </p>

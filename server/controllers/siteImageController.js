@@ -17,7 +17,7 @@ const getSiteImages = async (req, res) => {
     res.status(200).json({ success: true, count: images.length, data });
   } catch (error) {
     console.error('getSiteImages error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -61,7 +61,7 @@ const adminSetSiteImage = async (req, res) => {
       return res.status(400).json({ success: false, message: messages.join(', ') });
     }
     console.error('adminSetSiteImage error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -84,7 +84,7 @@ const adminResetSiteImage = async (req, res) => {
     res.status(200).json({ success: true, message: 'Image reset to default' });
   } catch (error) {
     console.error('adminResetSiteImage error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 

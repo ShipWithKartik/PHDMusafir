@@ -36,7 +36,7 @@ export function EmptyState({ icon: Icon, msg }) {
       gap: '0.75rem', padding: '4rem 1rem', textAlign: 'center',
     }}>
       <Icon style={{ fontSize: '2.5rem', color: 'rgba(59,95,84,0.2)' }} />
-      <p style={{ color: '#9A9A9A', fontSize: '0.9rem' }}>{msg}</p>
+      <p style={{ color: '#6B6B6B', fontSize: '0.9rem' }}>{msg}</p>
     </div>
   );
 }

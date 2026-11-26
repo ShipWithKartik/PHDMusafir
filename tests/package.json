@@ -1,0 +1,14 @@
+{
+  "name": "phdmusafir-tests",
+  "private": true,
+  "description": "QA suites for PHDMusafir: API (node) + browser (Playwright/Python)",
+  "scripts": {
+    "test:api": "node api.test.js",
+    "test:e2e": "python3 e2e.py",
+    "db:fake": "node support/minimongo-server.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.11.0",
+    "mingo": "^7.2.7"
+  }
+}

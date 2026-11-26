@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { FaGithub, FaLinkedinIn, FaInstagram, FaYoutube } from 'react-icons/fa';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import { SOCIAL_LINKS } from '../config/social';
 
 /* ── Column heading ─────────────────────────────────────────── */
 function ColHeading({ children }) {
@@ -178,7 +179,7 @@ export default function Footer() {
           <p style={{
             fontFamily: 'var(--font-sans)',
             fontSize: '0.78rem',
-            color: 'rgba(255,255,255,0.35)',
+            color: 'rgba(255,255,255,0.62)',
             lineHeight: 1.65,
             maxWidth: 250,
           }}>
@@ -225,7 +226,7 @@ export default function Footer() {
                 <p style={{
                   fontFamily: 'var(--font-sans)',
                   fontSize: '0.7rem',
-                  color: 'rgba(255,255,255,0.3)',
+                  color: 'rgba(255,255,255,0.62)',
                   margin: 0,
                   marginTop: '0.1rem',
                 }}>
@@ -252,7 +253,7 @@ export default function Footer() {
         <p style={{
           fontFamily: 'var(--font-sans)',
           fontSize: '0.72rem',
-          color: 'rgba(255,255,255,0.28)',
+          color: 'rgba(255,255,255,0.62)',
           margin: 0,
           letterSpacing: '0.02em',
         }}>
@@ -261,10 +262,10 @@ export default function Footer() {
 
         {/* Social icons */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <SocialIcon href="https://github.com" Icon={FaGithub} label="GitHub" />
-          <SocialIcon href="https://linkedin.com" Icon={FaLinkedinIn} label="LinkedIn" />
-          <SocialIcon href="https://instagram.com" Icon={FaInstagram} label="Instagram" />
-          <SocialIcon href="https://youtube.com" Icon={FaYoutube} label="YouTube" />
+          {SOCIAL_LINKS.github && <SocialIcon href={SOCIAL_LINKS.github} Icon={FaGithub} label="GitHub" />}
+          {SOCIAL_LINKS.linkedin && <SocialIcon href={SOCIAL_LINKS.linkedin} Icon={FaLinkedinIn} label="LinkedIn" />}
+          {SOCIAL_LINKS.instagram && <SocialIcon href={SOCIAL_LINKS.instagram} Icon={FaInstagram} label="Instagram" />}
+          {SOCIAL_LINKS.youtube && <SocialIcon href={SOCIAL_LINKS.youtube} Icon={FaYoutube} label="YouTube" />}
         </div>
       </div>
     </footer>

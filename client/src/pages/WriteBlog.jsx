@@ -36,6 +36,45 @@ function FiBoldText(props) {
   );
 }
 
+/* Defined at module level (not inside WriteBlog) so React keeps the same
+   component identity between renders. */
+  /* ── Toolbar button ──────────────────────────────── */
+function ToolBtn({ icon: Icon, cmd, val, title: ttl, onExec }) {
+  return (
+    <button
+      type="button"
+      title={ttl}
+      onMouseDown={e => { e.preventDefault(); onExec(cmd, val); }}
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: 32, height: 32, borderRadius: 7, border: 'none',
+        background: 'transparent', color: 'var(--text-muted)',
+        cursor: 'pointer', transition: 'background 0.15s, color 0.15s',
+        fontFamily: 'var(--font-serif)', fontWeight: 700,
+      }}
+      onMouseEnter={e => { e.currentTarget.style.background = '#F0F0EC'; e.currentTarget.style.color = '#2A483E'; }}
+      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)'; }}
+    >
+      {Icon ? <Icon style={{ fontSize: '0.95rem' }} /> : <span style={{ fontSize: '0.95rem' }}>{val || cmd}</span>}
+    </button>
+  );
+}
+
+  /* ── Field label ─────────────────────────────────── */
+function FieldLabel({ icon: Icon, text }) {
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: '0.4rem',
+      fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.2em',
+      textTransform: 'uppercase', color: 'var(--text-light)',
+      marginBottom: '0.55rem',
+    }}>
+      {Icon && <Icon style={{ fontSize: '0.75rem' }} />}
+      {text}
+    </div>
+  );
+}
+
 export default function WriteBlog() {
   const navigate = useNavigate();
   const { id: editId } = useParams(); // undefined for create mode, blog _id for edit mode
@@ -93,7 +132,7 @@ export default function WriteBlog() {
         if (editorRef.current) {
           editorRef.current.innerText = blog.content || '';
         }
-      } catch (err) {
+      } catch {
         toast.error('Failed to load post data.');
         navigate('/profile');
       } finally {
@@ -282,39 +321,6 @@ export default function WriteBlog() {
   const overLimit = words > MAX_WORDS;
   const breadcrumb = title.trim() ? title.trim().toUpperCase() : 'UNTITLED POST';
 
-  /* ── Toolbar button ──────────────────────────────── */
-  const ToolBtn = ({ icon: Icon, cmd, val, title: ttl }) => (
-    <button
-      type="button"
-      title={ttl}
-      onMouseDown={e => { e.preventDefault(); exec(cmd, val); }}
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: 32, height: 32, borderRadius: 7, border: 'none',
-        background: 'transparent', color: 'var(--text-muted)',
-        cursor: 'pointer', transition: 'background 0.15s, color 0.15s',
-        fontFamily: 'var(--font-serif)', fontWeight: 700,
-      }}
-      onMouseEnter={e => { e.currentTarget.style.background = '#F0F0EC'; e.currentTarget.style.color = '#2A483E'; }}
-      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)'; }}
-    >
-      {Icon ? <Icon style={{ fontSize: '0.95rem' }} /> : <span style={{ fontSize: '0.95rem' }}>{val || cmd}</span>}
-    </button>
-  );
-
-  /* ── Field label ─────────────────────────────────── */
-  const FieldLabel = ({ icon: Icon, text }) => (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: '0.4rem',
-      fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.2em',
-      textTransform: 'uppercase', color: 'var(--text-light)',
-      marginBottom: '0.55rem',
-    }}>
-      {Icon && <Icon style={{ fontSize: '0.75rem' }} />}
-      {text}
-    </div>
-  );
-
   return (
     <div style={{ minHeight: '100vh', background: '#FDFAF6', paddingTop: 80 }}>
       <div style={{ maxWidth: 820, margin: '0 auto', padding: 'clamp(2rem,5vw,3.5rem) clamp(1.25rem,5vw,2.5rem) 6rem' }}>
@@ -449,7 +455,7 @@ export default function WriteBlog() {
               <svg style={{
                 position: 'absolute', right: '0.85rem', top: '50%',
                 transform: 'translateY(-50%)', pointerEvents: 'none',
-                color: '#9A9A9A',
+                color: '#6B6B6B',
               }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <polyline points="6 9 12 15 18 9" />
               </svg>
@@ -548,11 +554,11 @@ export default function WriteBlog() {
               borderRight: '1.5px solid #EDEAE6',
               width: 44, flexShrink: 0,
             }}>
-              <ToolBtn icon={FiItalic}      cmd="italic"      title="Italic (Ctrl+I)" />
-              <ToolBtn icon={FiBoldText}    cmd="bold"        title="Bold (Ctrl+B)" />
+              <ToolBtn onExec={exec} icon={FiItalic}      cmd="italic"      title="Italic (Ctrl+I)" />
+              <ToolBtn onExec={exec} icon={FiBoldText}    cmd="bold"        title="Bold (Ctrl+B)" />
               <div style={{ height: 1, width: 24, background: '#EDEAE6', margin: '0.4rem 0' }} />
-              <ToolBtn icon={FiLink2}       cmd="createLink"  val={window.prompt ? 'https://' : '#'} title="Insert link" />
-              <ToolBtn icon={PiQuotesFill}  cmd="formatBlock" val="blockquote" title="Blockquote" />
+              <ToolBtn onExec={exec} icon={FiLink2}       cmd="createLink"  val={window.prompt ? 'https://' : '#'} title="Insert link" />
+              <ToolBtn onExec={exec} icon={PiQuotesFill}  cmd="formatBlock" val="blockquote" title="Blockquote" />
             </div>
 
             {/* Left accent bar + editor */}

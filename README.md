@@ -57,12 +57,19 @@
    Create a `.env` file in the `server` directory and add the following variables:
    ```env
    PORT=5000
-   MONGO_URI=your_mongodb_connection_string
-   JWT_SECRET=your_jwt_secret
+   MONGODB_URI=your_mongodb_connection_string
+   JWT_SECRET=a_long_random_secret
+   JWT_EXPIRES_IN=7d
    CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
    CLOUDINARY_API_KEY=your_cloudinary_api_key
    CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+   # Comma-separated list of front-end origins allowed to call the API (CORS)
+   CLIENT_ORIGINS=http://localhost:5173,https://your-site.netlify.app
+   # Used once by `npm run seed:admin` (see Admin Access below)
+   ADMIN_EMAIL=you@example.com
+   ADMIN_PASSWORD=choose-a-long-unique-password
    ```
+   > ⚠️ `CLIENT_ORIGINS` must include your deployed front-end URL, otherwise the browser will block API calls.
 
 3. **Frontend Setup:**
    ```bash
@@ -112,15 +119,23 @@ PHDMusafir/
 
 ## 🔐 Admin Access
 
-To manage the Journal system (creating and editing curated journal posts), you must use an Admin account. An initial admin account can be seeded into your database using the provided script:
+The Journal system and stories are managed from an admin account. There is **no default admin password** — create the account yourself, once per environment:
 
 ```bash
 cd server
-node scripts/seedAdmin.js
+npm run seed:admin   # reads ADMIN_EMAIL / ADMIN_PASSWORD (min 12 chars) from .env
 ```
-*Default Seeded Credentials:*
-- **Username:** `journal_admin`
-- **Password:** `JournalAdmin@2025`
+
+Running it again for an existing e-mail promotes that account to admin and resets its password, so it is also how you rotate the admin password.
+
+> **Upgrading from an older version?** Earlier versions auto-created `admin@journal.com` with a password that was published in this README. Rotate it immediately on every deployment:
+> `ADMIN_EMAIL=admin@journal.com ADMIN_PASSWORD='<new password>' npm run seed:admin`
+
+Admins sign in with their e-mail address like everyone else.
+
+## 🧪 Tests
+
+The `tests/` folder holds the QA suites (API + browser). See `tests/README.md` for how to run them.
 
 ## 🎨 Design Philosophy
 

@@ -1,4 +1,7 @@
 const Comment = require('../models/Comment');
+const Story = require('../models/Story');
+const Blog = require('../models/Blog');
+const { isObjectId, getPagination } = require('../utils/validation');
 
 /**
  * @desc    Create a new comment or reply
@@ -10,18 +13,35 @@ const createComment = async (req, res) => {
   try {
     const { content, targetId, targetModel, parentCommentId } = req.body;
 
-    if (!content || !content.trim()) {
+    if (typeof content !== 'string' || !content.trim()) {
       return res.status(400).json({ success: false, message: 'Comment content is required' });
     }
     if (!targetId || !targetModel) {
       return res.status(400).json({ success: false, message: 'targetId and targetModel are required' });
     }
+    if (targetModel !== 'Story' && targetModel !== 'Blog') {
+      return res.status(400).json({ success: false, message: 'targetModel must be either Story or Blog' });
+    }
+    if (!isObjectId(String(targetId)) || (parentCommentId && !isObjectId(String(parentCommentId)))) {
+      return res.status(400).json({ success: false, message: 'Invalid targetId or parentCommentId' });
+    }
 
-    // If this is a reply, verify the parent comment exists
+    // The post must exist — and a journal post must be published — before anyone can comment on it
+    const target = targetModel === 'Story'
+      ? await Story.exists({ _id: targetId })
+      : await Blog.exists({ _id: targetId, status: 'accepted' });
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Post not found or not published' });
+    }
+
+    // If this is a reply, the parent comment must exist ON THE SAME POST
     if (parentCommentId) {
-      const parentExists = await Comment.findById(parentCommentId);
-      if (!parentExists) {
+      const parent = await Comment.findById(parentCommentId).select('targetId targetModel');
+      if (!parent) {
         return res.status(404).json({ success: false, message: 'Parent comment not found' });
+      }
+      if (String(parent.targetId) !== String(targetId) || parent.targetModel !== targetModel) {
+        return res.status(400).json({ success: false, message: 'Parent comment belongs to a different post' });
       }
     }
 
@@ -43,7 +63,7 @@ const createComment = async (req, res) => {
       return res.status(400).json({ success: false, message: messages.join(', ') });
     }
     console.error('createComment error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -55,15 +75,21 @@ const createComment = async (req, res) => {
 const getComments = async (req, res) => {
   try {
     const { targetId } = req.params;
+    const p = getPagination(req.query);
 
-    const comments = await Comment.find({ targetId })
-      .populate('author', 'name profilePicture')
-      .sort({ createdAt: 1 }); // oldest first for natural reading order
+    const [comments, total] = await Promise.all([
+      Comment.find({ targetId })
+        .populate('author', 'name profilePicture')
+        .sort({ createdAt: 1 }) // oldest first for natural reading order
+        .skip(p.skip)
+        .limit(p.limit),
+      Comment.countDocuments({ targetId }),
+    ]);
 
-    res.status(200).json({ success: true, count: comments.length, data: comments });
+    res.status(200).json({ success: true, count: comments.length, pagination: p.meta(total), data: comments });
   } catch (error) {
     console.error('getComments error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -108,7 +134,7 @@ const deleteComment = async (req, res) => {
     res.status(200).json({ success: true, message: 'Comment deleted' });
   } catch (error) {
     console.error('deleteComment error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -125,9 +151,6 @@ const deleteComment = async (req, res) => {
  */
 const adminGetAllComments = async (req, res) => {
   try {
-    const Story = require('../models/Story');
-    const Blog = require('../models/Blog');
-
     const filter = {};
     if (req.query.targetModel === 'Story' || req.query.targetModel === 'Blog') {
       filter.targetModel = req.query.targetModel;
@@ -161,7 +184,7 @@ const adminGetAllComments = async (req, res) => {
     res.status(200).json({ success: true, count: data.length, data });
   } catch (error) {
     console.error('adminGetAllComments error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -182,7 +205,7 @@ const adminDeleteComment = async (req, res) => {
     res.status(200).json({ success: true, message: 'Comment deleted', deleted });
   } catch (error) {
     console.error('adminDeleteComment error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 

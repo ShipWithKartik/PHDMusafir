@@ -434,7 +434,7 @@ export default function UploadStory() {
               <svg style={{
                 position: 'absolute', right: '0.85rem', top: '50%',
                 transform: 'translateY(-50%)', pointerEvents: 'none',
-                color: '#9A9A9A',
+                color: '#6B6B6B',
               }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <polyline points="6 9 12 15 18 9" />
               </svg>
@@ -635,7 +635,7 @@ export default function UploadStory() {
         {isUploading && (
           <div style={{ marginTop: '2rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-              <span style={{ fontSize: '0.72rem', color: '#9A9A9A', fontWeight: 500 }}>Uploading to Cloudinary…</span>
+              <span style={{ fontSize: '0.72rem', color: '#6B6B6B', fontWeight: 500 }}>Uploading to Cloudinary…</span>
               <span style={{ fontSize: '0.72rem', color: '#3B5F54', fontWeight: 700 }}>{progress}%</span>
             </div>
             <div style={{ height: 3, background: '#EDE8E2', borderRadius: 99, overflow: 'hidden' }}>

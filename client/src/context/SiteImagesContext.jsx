@@ -83,6 +83,7 @@ export function SiteImagesProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hooks live next to their provider
 export function useSiteImages() {
   const ctx = useContext(SiteImagesContext);
   if (!ctx) throw new Error('useSiteImages must be used within a SiteImagesProvider');
@@ -90,6 +91,7 @@ export function useSiteImages() {
 }
 
 /** The current URL for a site image key, or the fallback when not replaced. */
+// eslint-disable-next-line react-refresh/only-export-components -- hooks live next to their provider
 export function useSiteImage(key, fallback) {
   const { images } = useSiteImages();
   return images[normaliseImageKey(key)] || fallback;

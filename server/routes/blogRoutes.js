@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { validateIds } = require('../utils/validation');
 const {
   createBlog,
   getMyBlogs,
@@ -23,13 +24,13 @@ router.get('/', getAcceptedBlogs);
 router.get('/my', protect, getMyBlogs);
 
 // GET  /api/blogs/:id    → single accepted blog
-router.get('/:id', getAcceptedBlogById);
+router.get('/:id', validateIds('id'), getAcceptedBlogById);
 
 // ── Authenticated users ────────────────────────────────────
 // POST /api/blogs        → submit a new blog (images required, min 1, max 10)
 router.post('/', protect, uploadImages, createBlog);
 
 // PUT  /api/blogs/:id    → revise a rejected or accepted blog (new images optional)
-router.put('/:id', protect, uploadImages, editBlog);
+router.put('/:id', validateIds('id'), protect, uploadImages, editBlog);
 
 module.exports = router;

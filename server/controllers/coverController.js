@@ -15,7 +15,7 @@ const getCategoryCovers = async (req, res) => {
     res.status(200).json({ success: true, count: covers.length, data: covers });
   } catch (error) {
     console.error('getCategoryCovers error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -75,7 +75,7 @@ const adminUpsertCategoryCover = async (req, res) => {
       return res.status(400).json({ success: false, message: messages.join(', ') });
     }
     console.error('adminUpsertCategoryCover error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -99,7 +99,7 @@ const adminDeleteCategoryCover = async (req, res) => {
     res.status(200).json({ success: true, message: 'Cover removed' });
   } catch (error) {
     console.error('adminDeleteCategoryCover error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 

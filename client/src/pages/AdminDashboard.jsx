@@ -109,7 +109,7 @@ function PreviewModal({ blog, onClose }) {
             <div>
               <span style={{
                 fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: '#9A9A9A',
+                textTransform: 'uppercase', color: '#6B6B6B',
               }}>{blog.author?.name} · {fmtDate(blog.createdAt)}</span>
               <h2 style={{
                 fontFamily: 'var(--font-serif)', fontSize: '1.55rem',
@@ -310,7 +310,7 @@ function EditModal({ blog, onClose, onConfirm, loading }) {
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
-                <svg style={{ position:'absolute',right:'0.7rem',top:'50%',transform:'translateY(-50%)',pointerEvents:'none',color:'#9A9A9A' }} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg style={{ position:'absolute',right:'0.7rem',top:'50%',transform:'translateY(-50%)',pointerEvents:'none',color:'#6B6B6B' }} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
             </div>
           </div>
@@ -480,7 +480,7 @@ function EmptyState({ icon: Icon, msg }) {
       gap: '0.75rem', padding: '4rem 1rem', textAlign: 'center',
     }}>
       <Icon style={{ fontSize: '2.5rem', color: 'rgba(59,95,84,0.2)' }} />
-      <p style={{ color: '#9A9A9A', fontSize: '0.9rem' }}>{msg}</p>
+      <p style={{ color: '#6B6B6B', fontSize: '0.9rem' }}>{msg}</p>
     </div>
   );
 }
@@ -506,25 +506,20 @@ export default function AdminDashboard() {
   const [searchTerm, setSearchTerm]   = useState('');
   const [filterCity, setFilterCity]   = useState('All');
 
-  /* Auth gate — redirect non-admins immediately */
-  if (!user || user.role !== 'admin') return <Navigate to="/" replace />;
-
   /* Fetch */
-  const fetchAll = useCallback(async () => {
-    try {
-      setLoadingData(true);
-      const [p, a] = await Promise.all([
-        api.get('/admin/blogs?status=pending'),
-        api.get('/admin/blogs?status=accepted'),
-      ]);
-      setPending(p.data.data || []);
-      setPublished(a.data.data || []);
-    } catch {
-      toast.error('Failed to load blogs');
-    } finally {
-      setLoadingData(false);
-    }
-  }, []);
+  // loadingData starts true; later refreshes update the lists in place
+  const fetchAll = useCallback(() =>
+    Promise.all([
+      api.get('/admin/blogs?status=pending'),
+      api.get('/admin/blogs?status=accepted'),
+    ])
+      .then(([p, a]) => {
+        setPending(p.data.data || []);
+        setPublished(a.data.data || []);
+      })
+      .catch(() => toast.error('Failed to load blogs'))
+      .finally(() => setLoadingData(false)),
+  []);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -629,6 +624,11 @@ export default function AdminDashboard() {
       </button>
     );
   };
+
+
+  /* Auth gate — after all hooks (hooks must run in the same order on every render).
+     The route itself is admin-only too (ProtectedRoute adminOnly). */
+  if (!user || user.role !== 'admin') return <Navigate to="/" replace />;
 
   return (
     <>
@@ -747,7 +747,7 @@ export default function AdminDashboard() {
                     <FiSearch style={{
                       position: 'absolute', left: '0.85rem', top: '50%',
                       transform: 'translateY(-50%)', fontSize: '0.9rem',
-                      color: '#9A9A9A', pointerEvents: 'none',
+                      color: '#6B6B6B', pointerEvents: 'none',
                     }} />
                     <input
                       type="text"
@@ -815,14 +815,14 @@ export default function AdminDashboard() {
                     <FiChevronDown style={{
                       position: 'absolute', right: '0.8rem', top: '50%',
                       transform: 'translateY(-50%)', pointerEvents: 'none',
-                      color: '#9A9A9A', fontSize: '0.85rem',
+                      color: '#6B6B6B', fontSize: '0.85rem',
                     }} />
                   </div>
                 </div>
 
                 {/* Result count */}
                 <p style={{
-                  fontSize: '0.72rem', color: '#9A9A9A', fontWeight: 500,
+                  fontSize: '0.72rem', color: '#6B6B6B', fontWeight: 500,
                   fontFamily: 'var(--font-sans)', margin: 0,
                 }}>
                   Showing {filteredPublished.length} of {published.length} published posts
@@ -841,7 +841,7 @@ export default function AdminDashboard() {
                         padding: '4rem 1rem', textAlign: 'center',
                       }}>
                         <FiSearch style={{ fontSize: '2.2rem', color: 'rgba(59,95,84,0.2)' }} />
-                        <p style={{ color: '#9A9A9A', fontSize: '0.9rem', maxWidth: 320 }}>
+                        <p style={{ color: '#6B6B6B', fontSize: '0.9rem', maxWidth: 320 }}>
                           No published posts match your search criteria.
                         </p>
                         <button

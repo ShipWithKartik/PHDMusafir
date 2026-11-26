@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { FiMapPin, FiBookmark } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -32,19 +32,13 @@ export default function StoryCard({ story, onClick }) {
   const emoji = getCatEmoji(category);
   
   const { user, isLoggedIn, updateUser } = useAuth();
-  const [isSaved, setIsSaved] = useState(false);
-
-  useEffect(() => {
-    if (user && user.bookmarks) {
-      // Allow bookmarks array to contain either string IDs or populated objects
-      const isBookmarked = user.bookmarks.some(
-        (b) => (typeof b === 'string' ? b : b._id) === story._id
-      );
-      setIsSaved(isBookmarked);
-    } else {
-      setIsSaved(false);
-    }
-  }, [user, story._id]);
+  // Saved state is derived from the user's bookmarks; `pending` holds an
+  // optimistic value while a toggle request is in flight.
+  const savedInProfile = !!user?.bookmarks?.some(
+    (b) => (typeof b === 'string' ? b : b?._id) === story._id // ids or populated objects
+  );
+  const [pending, setPending] = useState(null);
+  const isSaved = pending ?? savedInProfile;
 
   const handleBookmarkClick = async (e) => {
     e.stopPropagation();
@@ -55,8 +49,7 @@ export default function StoryCard({ story, onClick }) {
     }
 
     // Optimistic UI update
-    const previousState = isSaved;
-    setIsSaved(!isSaved);
+    setPending(!isSaved);
 
     try {
       const res = await toggleBookmark(story._id);
@@ -70,8 +63,9 @@ export default function StoryCard({ story, onClick }) {
       }
     } catch (error) {
       console.error('Error toggling bookmark:', error);
-      setIsSaved(previousState); // Revert on failure
       toast.error('Failed to update bookmark');
+    } finally {
+      setPending(null); // fall back to the (now updated) profile value
     }
   };
 
@@ -258,7 +252,7 @@ export default function StoryCard({ story, onClick }) {
             <span
               key={tag}
               style={{
-                color: '#9A9A9A',
+                color: '#6B6B6B',
                 fontSize: '0.7rem',
                 fontWeight: 500,
               }}

@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiMapPin, FiEdit2, FiTrash2, FiUploadCloud, FiCalendar,
@@ -24,7 +24,6 @@ const CATEGORY_EMOJI = {
 const getEmoji = (c) => CATEGORY_EMOJI[c] || '📌';
 
 export default function Profile() {
-  const navigate = useNavigate();
   const { user, isLoggedIn } = useAuth();
   const isAdmin = user?.role === 'admin';
   
@@ -34,69 +33,58 @@ export default function Profile() {
   const [savedStories, setSavedStories] = useState([]);
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadingSaved, setLoadingSaved] = useState(false);
-  const [loadingBlogs, setLoadingBlogs] = useState(false);
+  const [loadingSaved, setLoadingSaved] = useState(true);
+  const [loadingBlogs, setLoadingBlogs] = useState(true);
   
   const [error, setError] = useState('');
   const [viewStory, setViewStory] = useState(null);
   const [editStory, setEditStory] = useState(null);
   const [deleting, setDeleting] = useState(null); // story._id being deleted
 
+  /* Loaders. Each list's loading flag starts true for the first load; the
+     Refresh button turns it back on before calling the loader again. */
+  const fetchStories = useCallback(() =>
+    getMyStories()
+      .then((res) => { setStories(res.data || []); setError(''); })
+      .catch((err) => setError(err?.response?.data?.message || 'Could not load your stories.'))
+      .finally(() => setLoading(false)),
+  []);
+
+  const fetchSavedStories = useCallback(() =>
+    getBookmarks()
+      .then((res) => setSavedStories(res.bookmarks || []))
+      .catch((err) => console.error('Failed to fetch saved stories:', err))
+      .finally(() => setLoadingSaved(false)),
+  []);
+
+  const fetchBlogs = useCallback(() =>
+    api.get('/blogs/my')
+      .then((res) => setBlogs(res.data.data || []))
+      .catch((err) => console.error('Failed to fetch blogs:', err))
+      .finally(() => setLoadingBlogs(false)),
+  []);
+
+  // The route is wrapped in <ProtectedRoute>, so the user is logged in here
   useEffect(() => {
-    if (!isLoggedIn) { navigate('/login'); return; }
+    if (!isLoggedIn) return;
     fetchStories();
     fetchSavedStories();
     fetchBlogs();
-  }, [isLoggedIn]);
+  }, [isLoggedIn, fetchStories, fetchSavedStories, fetchBlogs]);
 
-  const fetchStories = async () => {
-    try {
-      setLoading(true); setError('');
-      const res = await getMyStories();
-      setStories(res.data || []);
-    } catch (err) {
-      setError(err?.response?.data?.message || 'Could not load your stories.');
-    } finally {
-      setLoading(false);
-    }
+  // Keep the Saved tab in step with the user's bookmarks: a story un-bookmarked
+  // anywhere drops out of the list (derived during render, no extra state)
+  const bookmarks = user?.bookmarks;
+  const visibleSaved = useMemo(() => {
+    if (!bookmarks) return savedStories;
+    const ids = new Set(bookmarks.map((b) => (typeof b === 'string' ? b : b?._id)));
+    return savedStories.filter((story) => ids.has(story._id));
+  }, [savedStories, bookmarks]);
+
+  const refreshActiveTab = () => {
+    if (activeTab === 'my-stories') { setLoading(true); fetchStories(); }
+    else { setLoadingSaved(true); fetchSavedStories(); }
   };
-
-  const fetchSavedStories = async () => {
-    try {
-      setLoadingSaved(true);
-      const res = await getBookmarks();
-      setSavedStories(res.bookmarks || []);
-    } catch (err) {
-      console.error('Failed to fetch saved stories:', err);
-    } finally {
-      setLoadingSaved(false);
-    }
-  };
-
-  const fetchBlogs = async () => {
-    try {
-      setLoadingBlogs(true);
-      const res = await api.get('/blogs/my');
-      setBlogs(res.data.data || []);
-    } catch (err) {
-      console.error('Failed to fetch blogs:', err);
-    } finally {
-      setLoadingBlogs(false);
-    }
-  };
-
-  // When global user bookmarks change, refresh savedStories to keep parity
-  // so if a user un-bookmarks from the saved tab, it drops out of the array
-  useEffect(() => {
-    if (user && user.bookmarks) {
-      // Re-fetch to ensure we have populated stories, or just filter existing:
-      setSavedStories((prev) => 
-        prev.filter(story => 
-          user.bookmarks.some(b => (typeof b === 'string' ? b : b._id) === story._id)
-        )
-      );
-    }
-  }, [user?.bookmarks]);
 
   const handleDelete = async (story) => {
     if (!confirm(`Delete "${story.title}"? This cannot be undone.`)) return;
@@ -300,7 +288,7 @@ export default function Profile() {
             }}>
               <FiAlertCircle /> {error}
               <button 
-                onClick={activeTab === 'my-stories' ? fetchStories : fetchSavedStories} 
+                onClick={refreshActiveTab} 
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'none', border: 'none', color: '#DC2626', cursor: 'pointer', fontWeight: 600 }}
               >
                 <FiRefreshCw /> Retry
@@ -339,7 +327,7 @@ export default function Profile() {
               <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', fontWeight: 700, color: '#6B6B6B' }}>
                 No stories yet
               </h3>
-              <p style={{ fontSize: '0.88rem', color: '#9A9A9A' }}>
+              <p style={{ fontSize: '0.88rem', color: '#6B6B6B' }}>
                 {isAdmin
                   ? 'Share your first travel story and it will appear here!'
                   : 'Stories are published by the PHDMusafir team — share your own experience as a Post instead.'}
@@ -353,13 +341,13 @@ export default function Profile() {
           )}
 
           {/* Empty state - Saved Journeys */}
-          {activeTab === 'saved' && !loadingSaved && savedStories.length === 0 && !error && (
+          {activeTab === 'saved' && !loadingSaved && visibleSaved.length === 0 && !error && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', padding: '5rem 1rem', textAlign: 'center' }}>
               <span style={{ fontSize: '3rem' }}>🔖</span>
               <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', fontWeight: 700, color: '#6B6B6B' }}>
                 No saved journeys
               </h3>
-              <p style={{ fontSize: '0.88rem', color: '#9A9A9A' }}>
+              <p style={{ fontSize: '0.88rem', color: '#6B6B6B' }}>
                 Explore the discover page and bookmark stories to save them for later!
               </p>
               <Link to="/" style={{ marginTop: '1rem', padding: '0.6rem 1.2rem', background: '#2A483E', color: '#fff', textDecoration: 'none', borderRadius: 8, fontWeight: 600, fontSize: '0.9rem' }}>
@@ -508,13 +496,13 @@ export default function Profile() {
           )}
 
           {/* Stories grid - Saved Journeys */}
-          {activeTab === 'saved' && !loadingSaved && savedStories.length > 0 && (
+          {activeTab === 'saved' && !loadingSaved && visibleSaved.length > 0 && (
             <motion.div
               layout
               style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(210px,1fr))', gap: '1.25rem' }}
             >
               <AnimatePresence mode="popLayout">
-                {savedStories.map((story) => (
+                {visibleSaved.map((story) => (
                   <motion.div
                     key={story._id}
                     layout
@@ -540,7 +528,7 @@ export default function Profile() {
               <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', fontWeight: 700, color: '#6B6B6B' }}>
                 No posts yet
               </h3>
-              <p style={{ fontSize: '0.88rem', color: '#9A9A9A' }}>
+              <p style={{ fontSize: '0.88rem', color: '#6B6B6B' }}>
                 Share your first travel post — it will appear here once submitted.
               </p>
               <Link to="/write-blog" style={{ marginTop: '0.5rem', padding: '0.65rem 1.4rem', background: 'linear-gradient(135deg,#3B5F54,#2A483E)', color: '#fff', textDecoration: 'none', borderRadius: 10, fontWeight: 600, fontSize: '0.9rem' }}>
@@ -601,7 +589,7 @@ export default function Profile() {
                               <Icon style={{ fontSize: '0.72rem' }} />
                               {st.label}
                             </span>
-                            <span style={{ fontSize: '0.7rem', color: '#9A9A9A' }}>{fmtDate(blog.createdAt)}</span>
+                            <span style={{ fontSize: '0.7rem', color: '#6B6B6B' }}>{fmtDate(blog.createdAt)}</span>
                           </div>
 
                           <h3 style={{

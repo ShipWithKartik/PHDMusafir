@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { validateIds } = require('../utils/validation');
 const {
   adminGetAllBlogs,
   adminAcceptBlog,
@@ -29,30 +30,30 @@ router.use(protect, adminProtect);
 router.get('/blogs', adminGetAllBlogs);
 
 // PUT    /api/admin/blogs/:id/accept   → approve a blog
-router.put('/blogs/:id/accept', adminAcceptBlog);
+router.put('/blogs/:id/accept', validateIds('id'), adminAcceptBlog);
 
 // PUT    /api/admin/blogs/:id/reject   → reject with optional adminNote (JSON body)
-router.put('/blogs/:id/reject', adminRejectBlog);
+router.put('/blogs/:id/reject', validateIds('id'), adminRejectBlog);
 
 // PUT    /api/admin/blogs/:id/edit     → admin edits + optionally replaces cover image + auto-accepts
-router.put('/blogs/:id/edit', uploadBlog.array('images', 1), adminEditBlog);
+router.put('/blogs/:id/edit', validateIds('id'), uploadBlog.array('images', 1), adminEditBlog);
 
 // DELETE /api/admin/blogs/:id          → purge Cloudinary assets + soft-delete
-router.delete('/blogs/:id', adminDeleteBlog);
+router.delete('/blogs/:id', validateIds('id'), adminDeleteBlog);
 
 // ── Comment moderation ─────────────────────────────────────
 // GET    /api/admin/comments           → all comments (optional ?targetModel=Story|Blog)
 router.get('/comments', adminGetAllComments);
 
 // DELETE /api/admin/comments/:id       → delete a comment and all its replies
-router.delete('/comments/:id', adminDeleteComment);
+router.delete('/comments/:id', validateIds('id'), adminDeleteComment);
 
 // ── Category cover images ──────────────────────────────────
 // PUT    /api/admin/category-covers    → create/replace a cover (multipart: image, category, city?)
 router.put('/category-covers', uploadCover.single('image'), adminUpsertCategoryCover);
 
 // DELETE /api/admin/category-covers/:id → remove a custom cover (reverts to default)
-router.delete('/category-covers/:id', adminDeleteCategoryCover);
+router.delete('/category-covers/:id', validateIds('id'), adminDeleteCategoryCover);
 
 // ── Site images (edited in place across the website) ──────
 // PUT    /api/admin/site-images/:key   → replace the image for a key (multipart: image)

@@ -12,7 +12,7 @@ function SidebarHeading({ children }) {
       fontWeight: 700,
       letterSpacing: '0.3em',
       textTransform: 'uppercase',
-      color: '#9A9A9A',
+      color: '#6B6B6B',
       marginBottom: '1.25rem',
       paddingBottom: '0.75rem',
       borderBottom: '2px solid #C07A4F',
@@ -181,13 +181,13 @@ export default function DiscoverSidebar({ onCityFilter, variant = 'discover', po
                   <p style={{
                     fontFamily: 'var(--font-sans)',
                     fontSize: '0.62rem',
-                    color: '#9A9A9A',
+                    color: '#6B6B6B',
                     margin: '0.2rem 0 0',
                     letterSpacing: '0.03em',
                   }}>
                     {fmtDate(item.createdAt)}
                     <span style={{ margin: '0 0.3rem', color: '#D4CDBC' }}>/</span>
-                    <span style={{ textTransform: 'uppercase', letterSpacing: '0.1em', color: '#C07A4F', fontWeight: 600 }}>
+                    <span style={{ textTransform: 'uppercase', letterSpacing: '0.1em', color: '#9C5A33', fontWeight: 600 }}>
                       {isJournal ? 'Post' : isStory ? 'Story' : 'Journal'}
                     </span>
                   </p>
@@ -230,7 +230,7 @@ export default function DiscoverSidebar({ onCityFilter, variant = 'discover', po
                     letterSpacing: '0.12em', textTransform: 'uppercase',
                     color: '#2D2D2D', textDecoration: 'none', transition: 'color 0.15s',
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.color = '#C07A4F'}
+                  onMouseEnter={(e) => e.currentTarget.style.color = '#9C5A33'}
                   onMouseLeave={(e) => e.currentTarget.style.color = '#2D2D2D'}
                 >
                   {row.city}
@@ -252,7 +252,7 @@ export default function DiscoverSidebar({ onCityFilter, variant = 'discover', po
                   textAlign: 'left',
                   transition: 'color 0.15s',
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.color = '#C07A4F'}
+                onMouseEnter={(e) => e.currentTarget.style.color = '#9C5A33'}
                 onMouseLeave={(e) => e.currentTarget.style.color = '#2D2D2D'}
               >
                 {row.city}
@@ -264,7 +264,7 @@ export default function DiscoverSidebar({ onCityFilter, variant = 'discover', po
                 fontFamily: 'var(--font-sans)',
                 fontSize: '0.65rem',
                 fontWeight: 600,
-                color: '#9A9A9A',
+                color: '#6B6B6B',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.35rem',
@@ -274,7 +274,7 @@ export default function DiscoverSidebar({ onCityFilter, variant = 'discover', po
                 <Link
                   to={`/journal/city/${row.city?.toLowerCase()}`}
                   style={{
-                    color: '#C07A4F',
+                    color: '#9C5A33',
                     textDecoration: 'none',
                     transition: 'opacity 0.15s',
                   }}
@@ -291,7 +291,7 @@ export default function DiscoverSidebar({ onCityFilter, variant = 'discover', po
                 <button
                   onClick={() => onCityFilter?.(row.city)}
                   style={{
-                    color: '#C07A4F',
+                    color: '#9C5A33',
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',

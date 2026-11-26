@@ -1,5 +1,10 @@
 const Story = require('../models/Story');
 const cloudinary = require('../config/cloudinary');
+const { escapeRegex, getPagination } = require('../utils/validation');
+
+/* Delete a just-uploaded Cloudinary file when the request fails, so it doesn't leak */
+const discardUpload = (file) =>
+  file?.filename ? cloudinary.uploader.destroy(file.filename).catch(() => {}) : Promise.resolve();
 
 /**
  * Inline photos are embedded in a story's description as Markdown-style
@@ -43,7 +48,7 @@ const uploadInlineImage = async (req, res) => {
     });
   } catch (error) {
     console.error('uploadInlineImage error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -85,11 +90,12 @@ const uploadStory = async (req, res) => {
     });
   } catch (error) {
     if (error.name === 'ValidationError') {
+      await discardUpload(req.file);
       const messages = Object.values(error.errors).map((e) => e.message);
       return res.status(400).json({ success: false, message: messages.join(', ') });
     }
     console.error('uploadStory error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -102,30 +108,37 @@ const getAllStories = async (req, res) => {
   try {
     const { city, category, grouped } = req.query;
 
+    // User input is escaped so it is matched literally (no regex injection / ReDoS)
     const filter = {};
-    if (city) filter.placeVisited = { $regex: city, $options: 'i' };
-    if (category) filter.category = { $regex: category, $options: 'i' };
+    if (typeof city === 'string' && city) filter.placeVisited = { $regex: escapeRegex(city.trim()), $options: 'i' };
+    if (typeof category === 'string' && category) filter.category = { $regex: escapeRegex(category.trim()), $options: 'i' };
 
-    const stories = await Story.find(filter)
-      .populate('user', 'name profilePicture')
-      .sort({ createdAt: -1 });
+    const p = getPagination(req.query);
+    const [stories, total] = await Promise.all([
+      Story.find(filter)
+        .populate('user', 'name profilePicture')
+        .sort({ createdAt: -1 })
+        .skip(p.skip)
+        .limit(p.limit),
+      Story.countDocuments(filter),
+    ]);
 
     if (grouped === 'true') {
       const hierarchy = {};
       stories.forEach((story) => {
-        const cityKey = story.placeVisited;
+        const cityKey = canonicalCity(story.placeVisited);
         const catKey = story.category;
         if (!hierarchy[cityKey]) hierarchy[cityKey] = {};
         if (!hierarchy[cityKey][catKey]) hierarchy[cityKey][catKey] = [];
         hierarchy[cityKey][catKey].push(story);
       });
-      return res.status(200).json({ success: true, count: stories.length, data: hierarchy });
+      return res.status(200).json({ success: true, count: stories.length, pagination: p.meta(total), data: hierarchy });
     }
 
-    res.status(200).json({ success: true, count: stories.length, data: stories });
+    res.status(200).json({ success: true, count: stories.length, pagination: p.meta(total), data: stories });
   } catch (error) {
     console.error('getAllStories error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -143,7 +156,7 @@ const getMyStories = async (req, res) => {
     res.status(200).json({ success: true, count: stories.length, data: stories });
   } catch (error) {
     console.error('getMyStories error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -156,12 +169,14 @@ const updateStory = async (req, res) => {
   try {
     const story = await Story.findById(req.params.id);
     if (!story) {
+      await discardUpload(req.file);
       return res.status(404).json({ success: false, message: 'Story not found' });
     }
 
     // The owner can update; the admin can update any story (e.g. replace its cover in place)
     const isOwner = story.user && story.user.toString() === req.user._id.toString();
     if (!isOwner && req.user.role !== 'admin') {
+      await discardUpload(req.file);
       return res.status(403).json({ success: false, message: 'Not authorized to edit this story' });
     }
 
@@ -209,11 +224,12 @@ const updateStory = async (req, res) => {
     });
   } catch (error) {
     if (error.name === 'ValidationError') {
+      await discardUpload(req.file);
       const messages = Object.values(error.errors).map((e) => e.message);
       return res.status(400).json({ success: false, message: messages.join(', ') });
     }
     console.error('updateStory error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -229,8 +245,10 @@ const deleteStory = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Story not found' });
     }
 
-    // Only the owner can delete
-    if (story.user && story.user.toString() !== req.user._id.toString()) {
+    // The owner or an admin can delete. Legacy stories with no owner can only be
+    // deleted by an admin (previously ANY logged-in user could delete them).
+    const isOwner = story.user && story.user.toString() === req.user._id.toString();
+    if (!isOwner && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this story' });
     }
 
@@ -260,7 +278,7 @@ const deleteStory = async (req, res) => {
     res.status(200).json({ success: true, message: 'Story deleted successfully' });
   } catch (error) {
     console.error('deleteStory error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -271,15 +289,26 @@ const deleteStory = async (req, res) => {
  */
 const getStoriesMeta = async (req, res) => {
   try {
-    const meta = await Story.aggregate([
+    const raw = await Story.aggregate([
       { $group: { _id: { city: '$placeVisited', category: '$category' }, count: { $sum: 1 } } },
-      { $group: { _id: '$_id.city', categories: { $push: { category: '$_id.category', count: '$count' } }, totalStories: { $sum: '$count' } } },
-      { $sort: { _id: 1 } },
     ]);
+    // Merge spellings of the same place ("noida", "Noida", "NOIDA") under one entry
+    const byCity = new Map();
+    for (const { _id, count } of raw) {
+      if (!_id.city) continue;
+      const key = resolveCityKey(_id.city);
+      if (!byCity.has(key)) byCity.set(key, { _id: canonicalCity(_id.city), categories: new Map(), totalStories: 0 });
+      const entry = byCity.get(key);
+      entry.totalStories += count;
+      entry.categories.set(_id.category, (entry.categories.get(_id.category) || 0) + count);
+    }
+    const meta = [...byCity.values()]
+      .map((e) => ({ _id: e._id, totalStories: e.totalStories, categories: [...e.categories].map(([category, count]) => ({ category, count })) }))
+      .sort((a, b) => a._id.localeCompare(b._id));
     res.status(200).json({ success: true, data: meta });
   } catch (error) {
     console.error('getStoriesMeta error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -411,8 +440,15 @@ const normCity = (name = '') => String(name).trim().replace(/\s+/g, ' ').toLower
 const CITY_LOOKUP = new Map(Object.keys(CITY_COORDS).map((k) => [normCity(k), k]));
 
 /* Canonical city name if we know it ("GOA" → "Goa"), otherwise the trimmed input */
+/* Title-case a name typed in ALL CAPS or all lower case ("noida" / "NOIDA" → "Noida");
+   mixed-case input ("McLeod Ganj") is kept as the author typed it. */
+const tidyCase = (s) =>
+  (s === s.toLowerCase() || s === s.toUpperCase())
+    ? s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase())
+    : s;
+
 const canonicalCity = (name = '') =>
-  CITY_LOOKUP.get(normCity(name)) || String(name).trim().replace(/\s+/g, ' ');
+  CITY_LOOKUP.get(normCity(name)) || tidyCase(String(name).trim().replace(/\s+/g, ' '));
 
 /* Key used to merge stories + posts for the same city */
 const resolveCityKey = (name = '') => normCity(canonicalCity(name));
@@ -512,10 +548,15 @@ const getJourneyPins = async (req, res) => {
       console.warn('[map-pins] no coordinates for:', unmapped.join(', '), '— add them to CITY_COORDS');
     }
 
-    res.status(200).json({ success: true, data: pins });
+    // Unmapped places are returned too, so the UI can list them under the map
+    const unmappedPlaces = Object.values(merged)
+      .filter((e) => !CITY_COORDS[e.location])
+      .map((e) => ({ location: e.location, storyCity: e.storyCity || e.location, storyCount: e.storyCount, blogCount: e.blogCount }));
+
+    res.status(200).json({ success: true, data: pins, unmapped: unmappedPlaces });
   } catch (error) {
     console.error('getJourneyPins error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -571,7 +612,7 @@ const getRecentContent = async (req, res) => {
     res.status(200).json({ success: true, data: top5 });
   } catch (error) {
     console.error('getRecentContent error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -596,18 +637,20 @@ const getCityStats = async (req, res) => {
     ]);
 
     // Merge
+    // Merge spellings of the same place under one canonical name
     const cityMap = {};
+    const entry = (raw) => {
+      const key = resolveCityKey(raw);
+      if (!cityMap[key]) cityMap[key] = { city: canonicalCity(raw), storyCount: 0, blogCount: 0 };
+      return cityMap[key];
+    };
     for (const doc of storyAgg) {
       if (!doc._id) continue;
-      cityMap[doc._id] = { city: doc._id, storyCount: doc.storyCount, blogCount: 0 };
+      entry(doc._id).storyCount += doc.storyCount;
     }
     for (const doc of blogAgg) {
       if (!doc._id) continue;
-      if (cityMap[doc._id]) {
-        cityMap[doc._id].blogCount = doc.blogCount;
-      } else {
-        cityMap[doc._id] = { city: doc._id, storyCount: 0, blogCount: doc.blogCount };
-      }
+      entry(doc._id).blogCount += doc.blogCount;
     }
 
     const stats = Object.values(cityMap).sort((a, b) =>
@@ -617,7 +660,7 @@ const getCityStats = async (req, res) => {
     res.status(200).json({ success: true, data: stats });
   } catch (error) {
     console.error('getCityStats error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 

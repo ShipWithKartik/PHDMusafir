@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 
-export default function PostCard({ to, image, category, title, subtitle, variant = 'vertical' }) {
-  const vertical = variant === 'vertical';
+export default function PostCard({ to, image, category, title, subtitle }) {
   const safeImage = image || '/images/default.svg';
 
   return (
@@ -26,7 +25,7 @@ export default function PostCard({ to, image, category, title, subtitle, variant
       {/* Content (equal height cards) */}
       <div className="p-6 md:p-8 flex-1 flex flex-col">
         {category && (
-          <p className="text-[0.65rem] font-bold tracking-[0.25em] uppercase text-[#C07A4F] mb-3">
+          <p className="text-[0.65rem] font-bold tracking-[0.25em] uppercase text-[#9C5A33] mb-3">
             {category}
           </p>
         )}

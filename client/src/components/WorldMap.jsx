@@ -41,6 +41,7 @@ export default function WorldMap() {
   const mapWrapRef = useRef(null);
 
   const [pins, setPins]           = useState([]);
+  const [unmapped, setUnmapped]   = useState([]); // places with no coordinates yet
   const [tooltip, setTooltip]     = useState(null); // { pin, x, y }
   const [popover, setPopover]     = useState(null); // { pin, x, y } — click menu
   const [loading, setLoading]     = useState(true);
@@ -51,6 +52,7 @@ export default function WorldMap() {
       try {
         const res = await getJourneyPins();
         setPins(res.data || []);
+        setUnmapped(res.unmapped || []);
       } catch {
         /* Silently degrade — map still renders without pins */
       } finally {
@@ -90,7 +92,6 @@ export default function WorldMap() {
     const wrap = mapWrapRef.current;
     if (!svg || !wrap) return;
 
-    const svgRect  = svg.getBoundingClientRect();
     const wrapRect = wrap.getBoundingClientRect();
     const ptRect   = e.currentTarget.getBoundingClientRect();
     const x = ptRect.left - wrapRect.left + ptRect.width / 2;
@@ -125,6 +126,7 @@ export default function WorldMap() {
 
   /* ── Render ─────────────────────────────────────────────────── */
   return (
+    <>
     <div ref={mapWrapRef} style={{ position: 'relative', width: '100%', borderRadius: 16, overflow: 'hidden' }}>
 
       {/* Ocean background */}
@@ -304,7 +306,7 @@ export default function WorldMap() {
               {tooltip.pin.categories.slice(0, 4).map((cat) => (
                 <span key={cat} style={{
                   fontSize: '0.62rem', fontWeight: 600,
-                  color: '#C07A4F', background: '#FDF3EC',
+                  color: '#9C5A33', background: '#FDF3EC',
                   borderRadius: 4, padding: '0.12rem 0.42rem',
                 }}>
                   {cat}
@@ -361,7 +363,7 @@ export default function WorldMap() {
                 style={{
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
                   padding: '0.55rem 0.85rem', borderRadius: 8, border: 'none',
-                  background: '#FDF3EC', color: '#C07A4F',
+                  background: '#FDF3EC', color: '#9C5A33',
                   fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer',
                   fontFamily: 'var(--font-sans)',
                   transition: 'background 0.15s',
@@ -437,5 +439,28 @@ export default function WorldMap() {
         }
       `}</style>
     </div>
+
+      {/* Places that have stories but no map coordinates yet — listed so they are never silently lost */}
+      {!loading && unmapped.length > 0 && (
+        <div style={{ marginTop: '1rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontFamily: 'var(--font-sans)' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#6B6B6B' }}>Also explored:</span>
+          {unmapped.map((p) => (
+            <button
+              key={p.location}
+              type="button"
+              onClick={() => (p.storyCount > 0
+                ? navigate('/discover', { state: { cityFilter: p.storyCity || p.location } })
+                : navigate(`/journal/city/${toSlug(p.location)}`))}
+              style={{
+                fontSize: '0.78rem', fontWeight: 600, padding: '0.35rem 0.8rem', borderRadius: 999,
+                border: '1px solid #E4DDD4', background: '#FDF3EC', color: '#9C5A33', cursor: 'pointer',
+              }}
+            >
+              {p.location} · {p.storyCount + p.blogCount}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

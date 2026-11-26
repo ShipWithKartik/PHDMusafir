@@ -54,8 +54,13 @@ export default function StoryModal({ story, onClose, onCoverChange }) {
     };
   }, [story, handleKeyDown]);
 
-  /* Reset state when story changes */
-  useEffect(() => { setSaved(false); setCopied(false); }, [story]);
+  /* Reset state when a different story is opened (adjusted during render) */
+  const [shownStory, setShownStory] = useState(story);
+  if (story !== shownStory) {
+    setShownStory(story);
+    setSaved(false);
+    setCopied(false);
+  }
 
   const handleShare = () => {
     if (navigator.clipboard) {
@@ -284,13 +289,13 @@ export default function StoryModal({ story, onClose, onCoverChange }) {
                     {/* Metadata Grid */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       <div>
-                        <span style={{ display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#9A9A9A', marginBottom: '0.2rem' }}>Date Published</span>
+                        <span style={{ display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#6B6B6B', marginBottom: '0.2rem' }}>Date Published</span>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem', color: '#2D2D2D', fontWeight: 500 }}>
                           <FiClock style={{ color: '#3B5F54' }} /> {formattedDate}
                         </span>
                       </div>
                       <div>
-                        <span style={{ display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#9A9A9A', marginBottom: '0.2rem' }}>Reading Time</span>
+                        <span style={{ display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#6B6B6B', marginBottom: '0.2rem' }}>Reading Time</span>
                         <span style={{ fontSize: '0.9rem', color: '#2D2D2D', fontWeight: 500 }}>{readTime} minute read</span>
                       </div>
                     </div>
@@ -342,7 +347,7 @@ export default function StoryModal({ story, onClose, onCoverChange }) {
                     {/* Tags at very bottom of sticky */}
                     {tags.length > 0 && (
                       <div style={{ marginTop: '1rem' }}>
-                        <span style={{ display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#9A9A9A', marginBottom: '0.6rem' }}>Tags</span>
+                        <span style={{ display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#6B6B6B', marginBottom: '0.6rem' }}>Tags</span>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                           {tags.map((tag) => (
                             <span key={tag} style={{

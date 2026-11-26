@@ -281,41 +281,61 @@ body {
   }
 }
 
-/* Navbar social icons */
-.pm-nav-social {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-right: 0.4rem;
+/* Navbar: full link row on wide screens, menu button + drop-down panel below 1100px */
+.pm-nav__links {
+  display: flex;
 }
 
-.pm-nav-social__icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  display: inline-flex;
+.pm-nav__toggle {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.9);
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.18s ease, background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
-}
-
-.pm-nav-social__icon:hover {
-  transform: translateY(-1px) scale(1.03);
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
   color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
 }
 
-.pm-nav-social__icon--button {
-  appearance: none;
-  -webkit-appearance: none;
-  outline: none;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+.pm-nav__panel {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .pm-nav__links {
+    display: none;
+  }
+  .pm-nav__toggle {
+    display: inline-flex;
+  }
+  .pm-nav__panel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.75rem 1.25rem 1.25rem;
+    background: #1b1f1d;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .pm-nav__panel > a,
+  .pm-nav__panel > button {
+    padding: 0.75rem 0.9rem !important;
+    font-size: 0.95rem !important;
+    margin-left: 0 !important;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .pm-nav__username {
+    display: none;
+  }
 }
 
 /* Blog detail layout + sidebar + bottom sections */

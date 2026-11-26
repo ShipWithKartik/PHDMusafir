@@ -122,7 +122,7 @@ function PillBar({ pills, selected, onSelect }) {
                 cursor: 'pointer',
                 transition: 'all 0.22s ease',
                 border: active ? '1.5px solid transparent' : '1.5px solid #E4DDD4',
-                background: active ? '#C07A4F' : '#F5F1EC',
+                background: active ? '#9C5A33' : '#F5F1EC',
                 color: active ? '#fff' : '#4A3F36',
                 boxShadow: active ? '0 4px 14px rgba(192,122,79,0.28)' : 'none',
                 letterSpacing: '0.01em',
@@ -152,7 +152,7 @@ function PillBar({ pills, selected, onSelect }) {
 }
 
 /* ─── Adaptive hero header ───────────────────────────────── */
-function DiscoverHeader({ city, category, totalShown, totalAll, bgImage }) {
+function DiscoverHeader({ city, category, totalShown, bgImage }) {
   const eyebrow = city !== ALL ? `Exploring · ${city}` : 'The Travel Journal';
   const heading = city !== ALL ? city : 'Discover the World Through Stories';
   const sub = category !== ALL
@@ -279,6 +279,17 @@ function DiscoverHeader({ city, category, totalShown, totalAll, bgImage }) {
 }
 
 /* ─── Main page ──────────────────────────────────────────── */
+/* One filter chip per place, whatever capitalisation authors typed
+   ("noida", "Noida", "NOIDA" → "Noida"). */
+const cityKey = (c) => String(c || 'Unknown').trim().replace(/\s+/g, ' ').toLowerCase();
+const cityLabel = (c) => {
+  const t = String(c || 'Unknown').trim().replace(/\s+/g, ' ');
+  return (t === t.toLowerCase() || t === t.toUpperCase())
+    ? t.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase())
+    : t;
+};
+const sameCity = (a, b) => cityKey(a) === cityKey(b);
+
 export default function Discover() {
   const routerLocation = useLocation();
   const { user } = useAuth();
@@ -286,22 +297,16 @@ export default function Discover() {
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selectedCity, setSelectedCity] = useState(ALL);
+  // Pre-select a city when arriving from a world-map pin
+  const [selectedCity, setSelectedCity] = useState(() => routerLocation.state?.cityFilter || ALL);
   const [selectedCategory, setSelectedCategory] = useState(ALL);
   const [selectedStory, setSelectedStory] = useState(null);
-
-  /* Pre-select city if navigated from world map pin */
-  useEffect(() => {
-    if (routerLocation.state?.cityFilter) {
-      setSelectedCity(routerLocation.state.cityFilter);
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Fetch */
   useEffect(() => {
     (async () => {
       try {
-        setLoading(true); setError('');
+        // loading starts as true and error as '' — nothing to reset before the first fetch
         const res = await getAllStories({ grouped: false });
         setStories(res.data || []);
       } catch (err) {
@@ -315,7 +320,7 @@ export default function Discover() {
   /* City pills — always includes 'All' at front */
   const cityPills = useMemo(() => {
     const map = {};
-    stories.forEach((s) => { const c = s.placeVisited || 'Unknown'; map[c] = (map[c] || 0) + 1; });
+    stories.forEach((s) => { const c = cityLabel(s.placeVisited); map[c] = (map[c] || 0) + 1; });
     return [
       { id: ALL, label: 'All Cities' },
       ...Object.entries(map).sort(([a], [b]) => a.localeCompare(b)).map(([city, count]) => ({ id: city, label: city, count })),
@@ -324,7 +329,7 @@ export default function Discover() {
 
   /* Category pills — only categories that exist in the selected city */
   const categoryPills = useMemo(() => {
-    const src = selectedCity === ALL ? [] : stories.filter((s) => (s.placeVisited || 'Unknown') === selectedCity);
+    const src = selectedCity === ALL ? [] : stories.filter((s) => sameCity(s.placeVisited, selectedCity));
     const map = {};
     src.forEach((s) => { const c = s.category || 'Uncategorized'; map[c] = (map[c] || 0) + 1; });
     return [
@@ -336,7 +341,7 @@ export default function Discover() {
   /* Filtered stories */
   const filteredStories = useMemo(() => {
     let src = [...stories];
-    if (selectedCity !== ALL) src = src.filter((s) => (s.placeVisited || 'Unknown') === selectedCity);
+    if (selectedCity !== ALL) src = src.filter((s) => sameCity(s.placeVisited, selectedCity));
     if (selectedCategory !== ALL) src = src.filter((s) => (s.category || 'Uncategorized') === selectedCategory);
     return src.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }, [stories, selectedCity, selectedCategory]);
@@ -433,7 +438,7 @@ export default function Discover() {
                         <span style={{
                           fontSize: '0.6rem', fontWeight: 700,
                           letterSpacing: '0.2em', textTransform: 'uppercase',
-                          color: '#B0A89E', flexShrink: 0, paddingLeft: '0.5rem',
+                          color: '#6E665C', flexShrink: 0, paddingLeft: '0.5rem',
                           whiteSpace: 'nowrap',
                         }}>
                           Refine by:
@@ -488,13 +493,13 @@ export default function Discover() {
                     <motion.button
                       initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }}
                       onClick={clearFilters}
-                      style={{ fontSize: '0.72rem', color: '#9A9A9A', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontWeight: 500 }}
+                      style={{ fontSize: '0.72rem', color: '#6B6B6B', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontWeight: 500 }}
                     >
                       Clear all
                     </motion.button>
                   )}
                 </div>
-                <p style={{ fontSize: '0.75rem', color: '#9A9A9A', fontWeight: 500 }}>
+                <p style={{ fontSize: '0.75rem', color: '#6B6B6B', fontWeight: 500 }}>
                   {filteredStories.length} {filteredStories.length === 1 ? 'story' : 'stories'}
                 </p>
               </motion.div>
@@ -515,13 +520,13 @@ export default function Discover() {
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.35rem', fontWeight: 700, color: '#6B6B6B' }}>No stories yet</h2>
               {isAdmin ? (
                 <>
-                  <p style={{ fontSize: '0.875rem', color: '#9A9A9A' }}>Be the first to share a travel story!</p>
+                  <p style={{ fontSize: '0.875rem', color: '#6B6B6B' }}>Be the first to share a travel story!</p>
                   <a href="/upload" style={{ marginTop: '0.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'linear-gradient(135deg,#3B5F54,#2A483E)', color: '#fff', fontWeight: 700, padding: '0.7rem 1.4rem', borderRadius: 14, textDecoration: 'none', boxShadow: '0 8px 24px rgba(59,95,84,0.35)' }}>
                     <FiUploadCloud /> Share Your Story
                   </a>
                 </>
               ) : (
-                <p style={{ fontSize: '0.875rem', color: '#9A9A9A' }}>New stories are on their way — check back soon!</p>
+                <p style={{ fontSize: '0.875rem', color: '#6B6B6B' }}>New stories are on their way — check back soon!</p>
               )}
             </div>
           )}
@@ -534,7 +539,7 @@ export default function Discover() {
             >
               <span style={{ fontSize: '2.5rem' }}>🔍</span>
               <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', fontWeight: 700, color: '#6B6B6B' }}>No stories match this filter</h3>
-              <p style={{ fontSize: '0.85rem', color: '#9A9A9A' }}>
+              <p style={{ fontSize: '0.85rem', color: '#6B6B6B' }}>
                 {selectedCategory !== ALL
                   ? `No ${selectedCategory} stories in ${selectedCity} yet.`
                   : 'Try a different city.'}
@@ -556,7 +561,7 @@ export default function Discover() {
                 fontWeight: 600,
                 letterSpacing: '0.14em',
                 textTransform: 'uppercase',
-                color: '#B0A89E',
+                color: '#6E665C',
                 marginBottom: '2.5rem',
                 borderBottom: '1px solid #EDEBE8',
                 paddingBottom: '1rem',
@@ -630,7 +635,7 @@ export default function Discover() {
                           fontWeight: 700,
                           letterSpacing: '0.28em',
                           textTransform: 'uppercase',
-                          color: '#C07A4F',
+                          color: '#9C5A33',
                           margin: '1.75rem 0 0.6rem',
                           display: 'flex',
                           alignItems: 'center',
@@ -638,8 +643,8 @@ export default function Discover() {
                         }}>
                           {story.placeVisited && (
                             <>
-                              <FiMapPin style={{ fontSize: '0.65rem', color: '#9A9A9A' }} />
-                              <span style={{ color: '#9A9A9A', letterSpacing: '0.18em' }}>
+                              <FiMapPin style={{ fontSize: '0.65rem', color: '#6B6B6B' }} />
+                              <span style={{ color: '#6B6B6B', letterSpacing: '0.18em' }}>
                                 {story.placeVisited}
                               </span>
                               <span style={{ color: '#D4CDBC' }}>·</span>
@@ -692,7 +697,7 @@ export default function Discover() {
                           <span style={{
                             fontFamily: 'var(--font-sans)',
                             fontSize: '0.75rem',
-                            color: '#B0A89E',
+                            color: '#6E665C',
                             fontWeight: 500,
                           }}>
                             0 Comments
@@ -709,11 +714,11 @@ export default function Discover() {
                               fontWeight: 700,
                               letterSpacing: '0.06em',
                               textTransform: 'uppercase',
-                              color: '#9A9A9A',
+                              color: '#6B6B6B',
                               transition: 'color 0.22s ease',
                             }}
-                            onMouseEnter={(e) => e.currentTarget.style.color = '#C07A4F'}
-                            onMouseLeave={(e) => e.currentTarget.style.color = '#9A9A9A'}
+                            onMouseEnter={(e) => e.currentTarget.style.color = '#9C5A33'}
+                            onMouseLeave={(e) => e.currentTarget.style.color = '#6B6B6B'}
                           >
                             Read More
                             <FiArrowRight style={{ fontSize: '0.8rem', strokeWidth: 2.5 }} />

@@ -440,7 +440,7 @@ export default function Journal() {
               fontWeight: 700,
               letterSpacing: '0.3em',
               textTransform: 'uppercase',
-              color: '#C07A4F',
+              color: '#9C5A33',
               marginBottom: '0.85rem',
             }}>
               PHDMusafir · Travel Journal
@@ -483,7 +483,7 @@ export default function Journal() {
               fontFamily: 'var(--font-serif)',
               fontStyle: 'italic',
               fontSize: '0.95rem',
-              color: '#9A9A9A',
+              color: '#6B6B6B',
               marginTop: '1.1rem',
             }}>
               Search it and Click it to explore!

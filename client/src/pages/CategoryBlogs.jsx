@@ -207,7 +207,7 @@ function BlogRow({ blog, index, onCoverChange }) {
       {/* Eyebrow */}
       <p style={{
         fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.2em',
-        textTransform: 'uppercase', color: '#9A9A9A',
+        textTransform: 'uppercase', color: '#6B6B6B',
         marginBottom: '0.7rem',
       }}>
         {blog.city}
@@ -242,14 +242,14 @@ function BlogRow({ blog, index, onCoverChange }) {
       }}>
         <span style={{
           display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
-          fontSize: '0.7rem', color: '#9A9A9A',
+          fontSize: '0.7rem', color: '#6B6B6B',
         }}>
           <FiUser style={{ fontSize: '0.68rem' }} />
           {blog.author?.name || 'Unknown'}
         </span>
         <span style={{
           display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
-          fontSize: '0.7rem', color: '#9A9A9A',
+          fontSize: '0.7rem', color: '#6B6B6B',
         }}>
           <FiCalendar style={{ fontSize: '0.68rem' }} />
           {fmtDate(blog.createdAt)}
@@ -513,7 +513,7 @@ export default function CategoryBlogs() {
           }}>
             <p style={{
               fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.1em',
-              textTransform: 'uppercase', color: '#9A9A9A',
+              textTransform: 'uppercase', color: '#6B6B6B',
             }}>
               Showing 1 – {blogs.length} of <strong style={{ color: '#555' }}>{blogs.length} results</strong>
             </p>
@@ -564,7 +564,7 @@ export default function CategoryBlogs() {
               }}>
                 No posts here yet
               </h2>
-              <p style={{ fontSize: '0.875rem', color: '#9A9A9A' }}>
+              <p style={{ fontSize: '0.875rem', color: '#6B6B6B' }}>
                 No {categoryName} entries have been published for {cityName}.
               </p>
               <Link
@@ -605,6 +605,7 @@ export default function CategoryBlogs() {
 
             // Only render if at least one dynamic card exists
             const hasContent = sameCityDiffCat || diffCity;
+            if (!hasContent) return null;
 
             return (
               <section style={{
@@ -626,7 +627,7 @@ export default function CategoryBlogs() {
                     fontWeight: 700,
                     letterSpacing: '0.3em',
                     textTransform: 'uppercase',
-                    color: '#9A9A9A',
+                    color: '#6B6B6B',
                     fontFamily: 'var(--font-sans)',
                     margin: 0,
                     whiteSpace: 'nowrap',

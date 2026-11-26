@@ -71,7 +71,7 @@ export default function Login() {
           <p style={{
             fontFamily: 'var(--font-serif)',
             fontStyle: 'italic',
-            color: '#9A9A9A',
+            color: '#6B6B6B',
             fontSize: '0.9rem',
             marginTop: '0.5rem',
           }}>
@@ -114,14 +114,16 @@ export default function Login() {
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             {/* Email */}
             <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9A9A9A', marginBottom: '0.5rem' }}>
+              <label htmlFor="login-email" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6B6B6B', marginBottom: '0.5rem' }}>
                 <FiMail style={{ color: '#3B5F54' }} /> Email or Username
               </label>
               <input
-                type="text"
+                id="login-email"
+                type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com or admin username"
+                placeholder="you@example.com"
                 required
                 disabled={loading}
                 style={{
@@ -144,11 +146,13 @@ export default function Login() {
 
             {/* Password */}
             <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9A9A9A', marginBottom: '0.5rem' }}>
+              <label htmlFor="login-password" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6B6B6B', marginBottom: '0.5rem' }}>
                 <FiLock style={{ color: '#3B5F54' }} /> Password
               </label>
               <input
+                id="login-password"
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -211,7 +215,7 @@ export default function Login() {
         </div>
 
         {/* Footer */}
-        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#9A9A9A' }}>
+        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#6B6B6B' }}>
           Don't have an account?{' '}
           <Link to="/register" style={{ color: '#3B5F54', fontWeight: 600, textDecoration: 'none' }}>
             Create one

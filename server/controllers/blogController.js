@@ -2,6 +2,13 @@ const Blog = require('../models/Blog');
 const cloudinary = require('../config/cloudinary');
 // Standard spelling for known cities ("GOA" → "Goa") so map pins & filters match
 const { canonicalCity } = require('./storyController');
+const { getPagination } = require('../utils/validation');
+
+/* Delete just-uploaded Cloudinary files when the request is rejected, so they don't leak */
+const discardUploads = (files = []) =>
+  Promise.all(files.filter((f) => f?.filename).map((f) => cloudinary.uploader.destroy(f.filename).catch(() => {})));
+
+const DELETED_MSG = 'This post was deleted and its images were removed — it cannot be published or edited again.';
 
 /* ─────────────────────────────────────────
    USER-FACING HANDLERS
@@ -15,23 +22,21 @@ const { canonicalCity } = require('./storyController');
 const createBlog = async (req, res) => {
   try {
     const { title, content, city, category } = req.body;
+    const reject = async (message) => {
+      await discardUploads(req.files);
+      return res.status(400).json({ success: false, message });
+    };
 
     if (!title || !content) {
-      return res
-        .status(400)
-        .json({ success: false, message: 'Title and content are required' });
+      return reject('Title and content are required');
     }
 
     if (!city || !city.trim()) {
-      return res
-        .status(400)
-        .json({ success: false, message: 'City is required' });
+      return reject('City is required');
     }
 
     if (!category) {
-      return res
-        .status(400)
-        .json({ success: false, message: 'Category is required' });
+      return reject('Category is required');
     }
 
     // req.files is populated by uploadBlog.single / array middleware
@@ -42,9 +47,7 @@ const createBlog = async (req, res) => {
     }
 
     if (req.files.length > 1) {
-      return res
-        .status(400)
-        .json({ success: false, message: 'Only 1 cover image is allowed' });
+      return reject('Only 1 cover image is allowed');
     }
 
     // Each file uploaded via multer-storage-cloudinary has:
@@ -68,11 +71,12 @@ const createBlog = async (req, res) => {
     res.status(201).json({ success: true, data: blog });
   } catch (error) {
     if (error.name === 'ValidationError') {
+      await discardUploads(req.files);
       const messages = Object.values(error.errors).map((e) => e.message);
       return res.status(400).json({ success: false, message: messages.join(', ') });
     }
     console.error('createBlog error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -90,7 +94,7 @@ const getMyBlogs = async (req, res) => {
     res.status(200).json({ success: true, count: blogs.length, data: blogs });
   } catch (error) {
     console.error('getMyBlogs error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -162,7 +166,7 @@ const editBlog = async (req, res) => {
       return res.status(400).json({ success: false, message: messages.join(', ') });
     }
     console.error('editBlog error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -173,14 +177,20 @@ const editBlog = async (req, res) => {
  */
 const getAcceptedBlogs = async (req, res) => {
   try {
-    const blogs = await Blog.find({ status: 'accepted' })
-      .populate('author', 'name profilePicture')
-      .sort({ createdAt: -1 });
+    const p = getPagination(req.query);
+    const [blogs, total] = await Promise.all([
+      Blog.find({ status: 'accepted' })
+        .populate('author', 'name profilePicture')
+        .sort({ createdAt: -1 })
+        .skip(p.skip)
+        .limit(p.limit),
+      Blog.countDocuments({ status: 'accepted' }),
+    ]);
 
-    res.status(200).json({ success: true, count: blogs.length, data: blogs });
+    res.status(200).json({ success: true, count: blogs.length, pagination: p.meta(total), data: blogs });
   } catch (error) {
     console.error('getAcceptedBlogs error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -205,7 +215,7 @@ const getAcceptedBlogById = async (req, res) => {
     res.status(200).json({ success: true, data: blog });
   } catch (error) {
     console.error('getAcceptedBlogById error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -221,7 +231,7 @@ const getAcceptedBlogById = async (req, res) => {
 const adminGetAllBlogs = async (req, res) => {
   try {
     const { status } = req.query; // optional ?status=pending filter
-    const filter = status ? { status } : {};
+    const filter = typeof status === 'string' && status ? { status } : {};
 
     const blogs = await Blog.find(filter)
       .populate('author', 'name profilePicture email')
@@ -230,7 +240,7 @@ const adminGetAllBlogs = async (req, res) => {
     res.status(200).json({ success: true, count: blogs.length, data: blogs });
   } catch (error) {
     console.error('adminGetAllBlogs error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -241,20 +251,24 @@ const adminGetAllBlogs = async (req, res) => {
  */
 const adminAcceptBlog = async (req, res) => {
   try {
+    const existing = await Blog.findById(req.params.id).select('status');
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Blog not found' });
+    }
+    if (existing.status === 'deleted') {
+      return res.status(409).json({ success: false, message: DELETED_MSG });
+    }
+
     const blog = await Blog.findByIdAndUpdate(
       req.params.id,
       { status: 'accepted', adminNote: '' },
       { new: true, runValidators: true }
     );
 
-    if (!blog) {
-      return res.status(404).json({ success: false, message: 'Blog not found' });
-    }
-
     res.status(200).json({ success: true, data: blog });
   } catch (error) {
     console.error('adminAcceptBlog error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -266,23 +280,27 @@ const adminAcceptBlog = async (req, res) => {
  */
 const adminRejectBlog = async (req, res) => {
   try {
+    const existing = await Blog.findById(req.params.id).select('status');
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Blog not found' });
+    }
+    if (existing.status === 'deleted') {
+      return res.status(409).json({ success: false, message: DELETED_MSG });
+    }
+
     const blog = await Blog.findByIdAndUpdate(
       req.params.id,
       {
         status: 'rejected',
-        adminNote: req.body.adminNote || '',
+        adminNote: typeof req.body.adminNote === 'string' ? req.body.adminNote : '',
       },
       { new: true, runValidators: true }
     );
 
-    if (!blog) {
-      return res.status(404).json({ success: false, message: 'Blog not found' });
-    }
-
     res.status(200).json({ success: true, data: blog });
   } catch (error) {
     console.error('adminRejectBlog error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -297,7 +315,12 @@ const adminEditBlog = async (req, res) => {
     const blog = await Blog.findById(req.params.id);
 
     if (!blog) {
+      await discardUploads(req.files);
       return res.status(404).json({ success: false, message: 'Blog not found' });
+    }
+    if (blog.status === 'deleted') {
+      await discardUploads(req.files);
+      return res.status(409).json({ success: false, message: DELETED_MSG });
     }
 
     const { title, content, city, category, adminNote } = req.body;
@@ -340,7 +363,7 @@ const adminEditBlog = async (req, res) => {
       return res.status(400).json({ success: false, message: messages.join(', ') });
     }
     console.error('adminEditBlog error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
@@ -357,6 +380,10 @@ const adminDeleteBlog = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Blog not found' });
     }
 
+    if (blog.status === 'deleted') {
+      return res.status(409).json({ success: false, message: 'Blog is already deleted' });
+    }
+
     // Purge all associated Cloudinary images before soft-deleting
     const deleteOps = blog.images
       .filter((img) => img.publicId)
@@ -369,7 +396,7 @@ const adminDeleteBlog = async (req, res) => {
     res.status(200).json({ success: true, message: 'Blog marked as deleted', data: blog });
   } catch (error) {
     console.error('adminDeleteBlog error:', error);
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 

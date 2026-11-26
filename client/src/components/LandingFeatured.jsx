@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useInView } from 'framer-motion';
 import { useSiteImage } from '../context/SiteImagesContext';
 import { SiteImageEditButton } from './ImageEditButton';
+import { SOCIAL_LINKS } from '../config/social';
 
 /* ── Card data ──────────────────────────────────────────────── */
 const CARDS = [
@@ -29,9 +30,10 @@ const CARDS = [
     image:
       'https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=1200&auto=format&fit=crop',
     alt: 'Serene Buddha statue in tranquil setting',
-    label: 'FOLLOW ME',
-    to: 'https://instagram.com',
-    isExternal: true,
+    // Links to the real Instagram profile when VITE_SOCIAL_INSTAGRAM is set, otherwise to the Journal
+    label: SOCIAL_LINKS.instagram ? 'FOLLOW ME' : 'READ THE JOURNAL',
+    to: SOCIAL_LINKS.instagram || '/journal',
+    isExternal: !!SOCIAL_LINKS.instagram,
   },
 ];
 
@@ -177,7 +179,7 @@ export default function LandingFeatured() {
               fontWeight: 700,
               letterSpacing: '0.3em',
               textTransform: 'uppercase',
-              color: '#C07A4F',
+              color: '#9C5A33',
               marginBottom: '0.75rem',
               fontFamily: 'var(--font-sans)',
             }}

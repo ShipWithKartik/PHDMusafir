@@ -38,9 +38,11 @@ export default function EditStoryModal({ story, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Populate form when story changes
-  useEffect(() => {
-    if (!story) return;
+  // Populate the form when a different story is opened (adjusting state during
+  // render, as recommended by React, instead of in an effect)
+  const [loadedStory, setLoadedStory] = useState(null);
+  if (story && story !== loadedStory) {
+    setLoadedStory(story);
     setTitle(story.title || '');
     setDescription(story.description || '');
     setPlaceVisited(story.placeVisited || '');
@@ -49,7 +51,7 @@ export default function EditStoryModal({ story, onClose, onSaved }) {
     setNewImage(null);
     setPreview(story.image || null);
     setError('');
-  }, [story]);
+  }
 
   // Lock body scroll
   useEffect(() => {
@@ -157,7 +159,7 @@ export default function EditStoryModal({ story, onClose, onSaved }) {
     fontWeight: 700,
     letterSpacing: '0.12em',
     textTransform: 'uppercase',
-    color: '#9A9A9A',
+    color: '#6B6B6B',
     marginBottom: '0.4rem',
     display: 'block',
   };
@@ -222,7 +224,7 @@ export default function EditStoryModal({ story, onClose, onSaved }) {
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   width: 32, height: 32, borderRadius: '50%',
                   background: 'rgba(0,0,0,0.04)', border: 'none',
-                  color: '#9A9A9A', cursor: 'pointer', fontSize: '1rem',
+                  color: '#6B6B6B', cursor: 'pointer', fontSize: '1rem',
                   transition: 'background 0.2s',
                 }}
                 onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(0,0,0,0.08)'}
@@ -314,7 +316,7 @@ export default function EditStoryModal({ story, onClose, onSaved }) {
                   onFocus={focusIn} onBlur={focusOut}
                 />
                 {isAdmin && (
-                  <p style={{ fontSize: '0.68rem', color: '#9A9A9A', margin: '0.35rem 0 0' }}>
+                  <p style={{ fontSize: '0.68rem', color: '#6B6B6B', margin: '0.35rem 0 0' }}>
                     Photos appear as <code>![](link)</code> lines — delete a line to remove that photo.
                   </p>
                 )}

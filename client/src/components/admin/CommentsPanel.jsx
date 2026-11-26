@@ -23,17 +23,13 @@ export default function CommentsPanel() {
   const [search, setSearch]     = useState('');
   const [type, setType]         = useState('All'); // 'All' | 'Story' | 'Blog'
 
-  const load = useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await api.get('/admin/comments');
-      setComments(res.data.data || []);
-    } catch {
-      toast.error('Failed to load comments');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // `loading` starts true; callers that refresh later set it themselves
+  const load = useCallback(() =>
+    api.get('/admin/comments')
+      .then((res) => setComments(res.data.data || []))
+      .catch(() => toast.error('Failed to load comments'))
+      .finally(() => setLoading(false)),
+  []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -79,7 +75,7 @@ export default function CommentsPanel() {
           <div style={{ position: 'relative', flex: '1 1 260px', minWidth: 200 }}>
             <FiSearch style={{
               position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)',
-              fontSize: '0.9rem', color: '#9A9A9A', pointerEvents: 'none',
+              fontSize: '0.9rem', color: '#6B6B6B', pointerEvents: 'none',
             }} />
             <input
               type="text"
@@ -101,12 +97,12 @@ export default function CommentsPanel() {
             </select>
             <FiChevronDown style={{
               position: 'absolute', right: '0.8rem', top: '50%', transform: 'translateY(-50%)',
-              pointerEvents: 'none', color: '#9A9A9A', fontSize: '0.85rem',
+              pointerEvents: 'none', color: '#6B6B6B', fontSize: '0.85rem',
             }} />
           </div>
           <Btn icon={FiRefreshCw} color="#555" bg="#F4F4F4" onClick={load} disabled={loading}>Refresh</Btn>
         </div>
-        <p style={{ fontSize: '0.72rem', color: '#9A9A9A', fontWeight: 500, margin: 0 }}>
+        <p style={{ fontSize: '0.72rem', color: '#6B6B6B', fontWeight: 500, margin: 0 }}>
           Showing {filtered.length} of {comments.length} comments · newest first
         </p>
       </div>
@@ -146,7 +142,7 @@ export default function CommentsPanel() {
                         </span>
                       )}
                       {replies > 0 && (
-                        <span style={{ color: '#9A9A9A' }}>{replies} {replies === 1 ? 'reply' : 'replies'}</span>
+                        <span style={{ color: '#6B6B6B' }}>{replies} {replies === 1 ? 'reply' : 'replies'}</span>
                       )}
                     </div>
 
@@ -179,9 +175,9 @@ export default function CommentsPanel() {
                           <span style={{ color: '#555', fontWeight: 600 }}>{c.target.title}</span>
                         )
                       ) : (
-                        <span style={{ color: '#9A9A9A', fontStyle: 'italic' }}>post no longer exists</span>
+                        <span style={{ color: '#6B6B6B', fontStyle: 'italic' }}>post no longer exists</span>
                       )}
-                      {c.target?.city && <span style={{ color: '#9A9A9A' }}>📍 {c.target.city}</span>}
+                      {c.target?.city && <span style={{ color: '#6B6B6B' }}>📍 {c.target.city}</span>}
                     </div>
                   </div>
 

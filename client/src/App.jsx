@@ -1,22 +1,14 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { FiArrowRight, FiCompass, FiUploadCloud, FiPenTool } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { motion, useMotionValue, useSpring, MotionConfig } from 'framer-motion';
+import { useEffect, useState, useRef, useCallback, lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
-import WorldMap from './components/WorldMap';
-import UploadStory from './pages/UploadStory';
 import Discover from './pages/Discover';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Profile from './pages/Profile';
-import AdminDashboard from './pages/AdminDashboard';
 import Journal from './pages/Journal';
-import CityJournal from './pages/CityJournal';
-import CategoryBlogs from './pages/CategoryBlogs';
-import BlogDetail from './pages/BlogDetail';
-import WriteBlog from './pages/WriteBlog';
-import JournalSlug from './pages/JournalSlug';
+import NotFound from './pages/NotFound';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SiteImagesProvider, useSiteImage } from './context/SiteImagesContext';
 import { SiteImageEditButton } from './components/ImageEditButton';
@@ -26,6 +18,66 @@ import LandingFeatured from './components/LandingFeatured';
 import AboutSection from './components/AboutSection';
 import Footer from './components/Footer';
 import { IMAGES } from './config/images';
+import api from './services/api';
+
+/* Pages that most visitors never open are split into their own chunks and
+   loaded on demand, which keeps the first download small. */
+// The map (react-simple-maps + d3-geo) sits below the fold, so it loads on demand too
+const WorldMap = lazy(() => import('./components/WorldMap'));
+const UploadStory = lazy(() => import('./pages/UploadStory'));
+const Profile = lazy(() => import('./pages/Profile'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const CityJournal = lazy(() => import('./pages/CityJournal'));
+const CategoryBlogs = lazy(() => import('./pages/CategoryBlogs'));
+const WriteBlog = lazy(() => import('./pages/WriteBlog'));
+const JournalSlug = lazy(() => import('./pages/JournalSlug'));
+
+/* ─────────────────────────────────────────────────────────
+   Per-route document title
+───────────────────────────────────────────────────────── */
+const SITE = 'PHDMusafir';
+const titleCase = (s = '') => decodeURIComponent(s).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+function titleFor(pathname) {
+  if (pathname === '/') return `${SITE} — Real travel stories from across India`;
+  if (pathname === '/discover') return `Discover stories · ${SITE}`;
+  if (pathname === '/login') return `Sign in · ${SITE}`;
+  if (pathname === '/register') return `Create an account · ${SITE}`;
+  if (pathname === '/profile') return `My profile · ${SITE}`;
+  if (pathname === '/admin') return `Admin dashboard · ${SITE}`;
+  if (pathname === '/upload') return `Share a story · ${SITE}`;
+  if (pathname.startsWith('/write-blog')) return `Write a post · ${SITE}`;
+  const city = pathname.match(/^\/journal\/city\/([^/]+)(?:\/([^/]+))?/);
+  if (city) return `${city[2] ? `${titleCase(city[2])} in ` : ''}${titleCase(city[1])} · Journal · ${SITE}`;
+  if (pathname === '/journal' || pathname === '/journals' || pathname.startsWith('/journal/')) return `Journal · ${SITE}`;
+  return `Page not found · ${SITE}`;
+}
+
+function RouteTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => { document.title = titleFor(pathname); }, [pathname]);
+  return null;
+}
+
+/* ─────────────────────────────────────────────────────────
+   Live site statistics for the hero (were hard-coded "100+ / 40+ / 8+")
+───────────────────────────────────────────────────────── */
+function useSiteStats() {
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    api.get('/stories/map-pins')
+      .then(({ data }) => {
+        const places = [...(data.data || []), ...(data.unmapped || [])];
+        const categories = new Set((data.data || []).flatMap((p) => p.categories || []));
+        const entries = places.reduce((n, p) => n + (p.storyCount || 0) + (p.blogCount || 0), 0);
+        if (alive) setStats({ entries, places: places.length, categories: categories.size });
+      })
+      .catch(() => { if (alive) setStats(null); });
+    return () => { alive = false; };
+  }, []);
+  return stats;
+}
 
 /* ─────────────────────────────────────────────────────────
    Counting number hook
@@ -203,7 +255,7 @@ function WorldMapSection() {
           <p style={{
             fontSize: '0.65rem', fontWeight: 700,
             letterSpacing: '0.28em', textTransform: 'uppercase',
-            color: '#C07A4F', marginBottom: '0.75rem',
+            color: '#9C5A33', marginBottom: '0.75rem',
             fontFamily: 'var(--font-sans)',
           }}>
             Stories from across India
@@ -232,7 +284,9 @@ function WorldMapSection() {
         </div>
 
         {/* Map */}
-        <WorldMap />
+        <Suspense fallback={<div aria-hidden="true" style={{ minHeight: 420, borderRadius: 16, background: 'rgba(59,95,84,0.05)' }} />}>
+          <WorldMap />
+        </Suspense>
 
         {/* Legend */}
         <div style={{
@@ -247,7 +301,7 @@ function WorldMapSection() {
               background: '#C07A4F', flexShrink: 0,
             }} />
             <span style={{
-              fontSize: '0.72rem', fontWeight: 600, color: '#9A9A9A',
+              fontSize: '0.72rem', fontWeight: 600, color: '#6B6B6B',
               letterSpacing: '0.08em', textTransform: 'uppercase',
               fontFamily: 'var(--font-sans)',
             }}>
@@ -262,7 +316,7 @@ function WorldMapSection() {
               background: '#3B9B8F', flexShrink: 0,
             }} />
             <span style={{
-              fontSize: '0.72rem', fontWeight: 600, color: '#9A9A9A',
+              fontSize: '0.72rem', fontWeight: 600, color: '#6B6B6B',
               letterSpacing: '0.08em', textTransform: 'uppercase',
               fontFamily: 'var(--font-sans)',
             }}>
@@ -277,7 +331,7 @@ function WorldMapSection() {
               background: 'linear-gradient(135deg, #D4A45A, #3B9B8F)', flexShrink: 0,
             }} />
             <span style={{
-              fontSize: '0.72rem', fontWeight: 600, color: '#9A9A9A',
+              fontSize: '0.72rem', fontWeight: 600, color: '#6B6B6B',
               letterSpacing: '0.08em', textTransform: 'uppercase',
               fontFamily: 'var(--font-sans)',
             }}>
@@ -297,6 +351,7 @@ function HomePage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const heroImage = useSiteImage('home.hero', IMAGES.homeHero);
+  const stats = useSiteStats();
 
   /* Stagger orchestration */
   const container = {
@@ -382,7 +437,7 @@ function HomePage() {
             variants={container}
             initial="hidden"
             animate="show"
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.1rem' }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.1rem', maxWidth: '100%' }}
           >
             {/* ① Eyebrow label */}
             <motion.div variants={item}>
@@ -414,7 +469,7 @@ function HomePage() {
                 lineHeight: 1.05,
                 letterSpacing: '-0.02em',
                 margin: 0,
-                whiteSpace: 'nowrap',
+                overflowWrap: 'anywhere',
               }}
             >
               PHD<span style={{ color: '#D4CDBC', fontStyle: 'italic' }}>Musafir</span>
@@ -519,26 +574,29 @@ function HomePage() {
             </motion.div>
 
             {/* ⑤ Stats row */}
+            {stats && (
             <motion.div
               variants={item}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '2.5rem',
+                gap: 'clamp(1rem, 4vw, 2.5rem)',
                 marginTop: '1.5rem',
-                padding: '1.1rem 2.5rem',
+                padding: '1.1rem clamp(1rem, 4vw, 2.5rem)',
+                maxWidth: '100%',
                 borderRadius: '16px',
                 background: 'rgba(255,255,255,0.06)',
                 backdropFilter: 'blur(12px)',
                 border: '1px solid rgba(255,255,255,0.10)',
               }}
             >
-              <StatItem value={100} suffix="+" label="Stories" delay={1000} />
+              <StatItem value={stats.entries} label={stats.entries === 1 ? 'Story' : 'Stories'} delay={1000} />
               <div style={{ width: 1, height: 32, background: 'rgba(255,255,255,0.15)' }} />
-              <StatItem value={40} suffix="+" label="Destinations" delay={1200} />
+              <StatItem value={stats.places} label="Destinations" delay={1200} />
               <div style={{ width: 1, height: 32, background: 'rgba(255,255,255,0.15)' }} />
-              <StatItem value={8} suffix="+" label="Categories" delay={1400} />
+              <StatItem value={stats.categories} label="Categories" delay={1400} />
             </motion.div>
+            )}
           </motion.div>
         </div>
 
@@ -572,14 +630,21 @@ function HomePage() {
 /* ─────────────────────────────────────────────────────────
    App router
 ───────────────────────────────────────────────────────── */
+function PageFallback() {
+  return <div role="status" aria-live="polite" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6B6B6B', fontFamily: 'var(--font-sans)' }}>Loading…</div>;
+}
+
 function App() {
   return (
     <AuthProvider>
       <SiteImagesProvider>
+      {/* reducedMotion="user": honour the OS "reduce motion" setting for every animation */}
+      <MotionConfig reducedMotion="user">
       <BrowserRouter>
+        <RouteTitle />
         <Navbar />
         <main>
-          <Toaster 
+          <Toaster
             position="bottom-center"
             toastOptions={{
               duration: 4000,
@@ -590,10 +655,11 @@ function App() {
                 fontSize: '0.9rem',
                 borderRadius: '10px',
               },
-              success: { style: { background: '#22c55e' } },
-              error: { style: { background: '#ef4444' } },
+              success: { style: { background: '#15803d' } },
+              error: { style: { background: '#b91c1c' } },
             }}
           />
+          <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/discover" element={<Discover />} />
@@ -602,7 +668,7 @@ function App() {
             <Route
               path="/upload"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute adminOnly>
                   <UploadStory />
                 </ProtectedRoute>
               }
@@ -618,7 +684,7 @@ function App() {
             <Route
               path="/admin"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute adminOnly>
                   <AdminDashboard />
                 </ProtectedRoute>
               }
@@ -648,9 +714,13 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            {/* Anything else → a real "page not found" screen instead of a blank page */}
+            <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </main>
       </BrowserRouter>
+      </MotionConfig>
       </SiteImagesProvider>
     </AuthProvider>
   );

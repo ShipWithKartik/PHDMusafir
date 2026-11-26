@@ -1,6 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FiUploadCloud, FiCompass, FiHome, FiLogIn, FiLogOut, FiBook, FiShield, FiPenTool, FiSearch, FiImage } from 'react-icons/fi';
-import { FaFacebookF, FaPinterestP, FaInstagram, FaYoutube, FaAmazon } from 'react-icons/fa';
+import { FiUploadCloud, FiCompass, FiHome, FiLogIn, FiLogOut, FiBook, FiShield, FiPenTool, FiImage, FiMenu, FiX } from 'react-icons/fi';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSiteImages } from '../context/SiteImagesContext';
@@ -12,6 +11,7 @@ export default function Navbar() {
   const { editMode, setEditMode } = useSiteImages();
   const isHero = pathname === '/' || pathname === '/discover';
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   /* Track scroll position */
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handle);
   }, [isHero]);
 
-  const frosted = scrolled || !isHero;
+  const frosted = scrolled || !isHero || menuOpen;
 
   const isAuthPage = pathname === '/login' || pathname === '/register';
   if (isAuthPage) return null;
@@ -31,7 +31,10 @@ export default function Navbar() {
     const isActive = matchPrefix ? pathname.startsWith(to) : pathname === to;
     return (
       <Link
+        key={to}
         to={to}
+        onClick={() => setMenuOpen(false)}
+        aria-current={isActive ? 'page' : undefined}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -58,7 +61,44 @@ export default function Navbar() {
     );
   };
 
-  const handleLogout = () => { logoutUser(); navigate('/'); };
+  const handleLogout = () => { setMenuOpen(false); logoutUser(); navigate('/'); };
+
+  const links = [
+    navLink('/', 'Home', FiHome),
+    navLink('/discover', 'Discover', FiCompass),
+    // Journal — visible to everyone
+    navLink('/journal', 'Journal', FiBook, true),
+    // Write a Post — only logged-in non-admin users
+    isLoggedIn && user?.role !== 'admin' && navLink('/write-blog', 'Write a Post', FiPenTool, true),
+    // Share Story — only the admin can publish stories
+    user?.role === 'admin' && navLink('/upload', 'Share Story', FiUploadCloud),
+    // Admin — only the admin
+    user?.role === 'admin' && navLink('/admin', 'Admin', FiShield),
+  ];
+
+  // Admin — show/hide the in-place "Change image" buttons
+  const editToggle = user?.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => setEditMode(!editMode)}
+                title={editMode ? 'Hide the "Change image" buttons' : 'Show "Change image" buttons on every image'}
+                aria-pressed={editMode}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                  padding: '0.4rem 0.8rem', marginLeft: '0.3rem',
+                  borderRadius: 999, cursor: 'pointer', whiteSpace: 'nowrap',
+                  fontFamily: 'var(--font-sans)', fontSize: '0.78rem', fontWeight: 600,
+                  color: '#fff',
+                  background: editMode ? 'rgba(192,122,79,0.85)' : 'rgba(255,255,255,0.10)',
+                  border: `1px solid ${editMode ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.22)'}`,
+                  transition: 'background 0.2s ease',
+                }}
+              >
+                <FiImage style={{ fontSize: '0.9rem' }} />
+                Edit images: {editMode ? 'On' : 'Off'}
+              </button>
+  );
+
 
   return (
     <nav style={{
@@ -83,81 +123,16 @@ export default function Navbar() {
             </span>
           </Link>
 
-          {/* Nav links */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
-            {navLink('/', 'Home', FiHome)}
-            {navLink('/discover', 'Discover', FiCompass)}
-            {/* Journal — visible to everyone */}
-            {navLink('/journal', 'Journal', FiBook, true)}
-            {/* Write a Post — only logged-in non-admin users */}
-            {isLoggedIn && user?.role !== 'admin' && navLink('/write-blog', 'Write a Post', FiPenTool, true)}
-            {/* Share Story — only the admin can publish stories */}
-            {user?.role === 'admin' && navLink('/upload', 'Share Story', FiUploadCloud)}
-            {/* Admin — only the admin */}
-            {user?.role === 'admin' && navLink('/admin', 'Admin', FiShield)}
-            {/* Admin — show/hide the in-place "Change image" buttons */}
-            {user?.role === 'admin' && (
-              <button
-                type="button"
-                onClick={() => setEditMode(!editMode)}
-                title={editMode ? 'Hide the "Change image" buttons' : 'Show "Change image" buttons on every image'}
-                aria-pressed={editMode}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                  padding: '0.4rem 0.8rem', marginLeft: '0.3rem',
-                  borderRadius: 999, cursor: 'pointer', whiteSpace: 'nowrap',
-                  fontFamily: 'var(--font-sans)', fontSize: '0.78rem', fontWeight: 600,
-                  color: '#fff',
-                  background: editMode ? 'rgba(192,122,79,0.85)' : 'rgba(255,255,255,0.10)',
-                  border: `1px solid ${editMode ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.22)'}`,
-                  transition: 'background 0.2s ease',
-                }}
-              >
-                <FiImage style={{ fontSize: '0.9rem' }} />
-                Edit images: {editMode ? 'On' : 'Off'}
-              </button>
-            )}
+          {/* Nav links — collapse into the menu button on narrow screens (see .pm-nav__links in index.css) */}
+          <div className="pm-nav__links" style={{ alignItems: 'center', gap: '0.2rem' }}>
+            {links}
+            {editToggle}
           </div>
         </div>
 
-        {/* GROUP 3: Far Right (Social + Auth) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        {/* GROUP 3: Far Right (Auth) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           
-          {/* Social icons */}
-          <div className="pm-nav-social" aria-label="Social links" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-            <a className="pm-nav-social__icon" href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook">
-              <FaFacebookF />
-            </a>
-            <a className="pm-nav-social__icon" href="https://pinterest.com" target="_blank" rel="noreferrer" aria-label="Pinterest">
-              <FaPinterestP />
-            </a>
-            <a className="pm-nav-social__icon" href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
-              <FaInstagram />
-            </a>
-            <a className="pm-nav-social__icon" href="https://youtube.com" target="_blank" rel="noreferrer" aria-label="YouTube">
-              <FaYoutube />
-            </a>
-            <a className="pm-nav-social__icon" href="https://amazon.com" target="_blank" rel="noreferrer" aria-label="Amazon affiliate">
-              <FaAmazon />
-            </a>
-            <button
-              type="button"
-              className="pm-nav-social__icon pm-nav-social__icon--button"
-              aria-label="Search"
-              title="Search (coming soon)"
-              onClick={() => {}}
-            >
-              <FiSearch />
-            </button>
-          </div>
-
-          {/* Divider */}
-          <div style={{
-            width: 1,
-            height: 20,
-            background: 'rgba(255,255,255,0.25)',
-          }} />
-
           {/* Auth Section */}
           {isLoggedIn ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -199,7 +174,7 @@ export default function Navbar() {
                     user?.name?.charAt(0)?.toUpperCase() || '?'
                   )}
                 </div>
-                <span style={{
+                <span className="pm-nav__username" style={{
                   fontFamily: 'var(--font-sans)',
                   fontSize: '0.85rem',
                   fontWeight: 600,
@@ -217,6 +192,7 @@ export default function Navbar() {
               <button
                 onClick={handleLogout}
                 title="Sign out"
+                aria-label="Sign out"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -267,8 +243,28 @@ export default function Navbar() {
               Sign In
             </Link>
           )}
+
+          {/* Menu button — only shown on narrow screens */}
+          <button
+            type="button"
+            className="pm-nav__toggle"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="pm-mobile-menu"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            {menuOpen ? <FiX /> : <FiMenu />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile / tablet menu panel */}
+      {menuOpen && (
+        <div id="pm-mobile-menu" className="pm-nav__panel">
+          {links}
+          {editToggle}
+        </div>
+      )}
     </nav>
   );
 }
